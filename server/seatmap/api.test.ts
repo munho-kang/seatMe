@@ -1,8 +1,11 @@
 /**
  * 창구 GET /api/seatmaps 확인 (화면이 부르는 좌석 배치도 창구의 규칙은 이 주석이 기준이다).
  * - GET /api/seatmaps/{id}: 200, 배치도 하나를 그대로 돌려준다.
- *   {id, airline, aircraft, name, seatCount, source, checkedOn, cabins[{class, fromRow, toRow, seats}], seats[...], facilities[...]}.
- *   좌석 하나는 {seat, row, column, cabin, side, position, hasWindow, overWing, exitRow, zone, nearLavatory, noRecline, extraLegroom}.
+ *   {id, airline, aircraft, name, seatCount, source, checkedOn, cabins[{class, fromRow, toRow, seats}], seats[...], facilities[...], seatFees}.
+ *   맨 끝 seatFees는 고른 좌석 요금 규칙의 출처 {source, checkedOn}, 요금을 모르면 null.
+ *   ?from=GMP&to=CJU&date=2026-12-10을 붙이면 그 노선 · 출발일의 요금 규칙을 쓴다 (없거나 모양이 틀리면 노선 · 날짜 조건 없는 규칙만).
+ *   좌석 하나는 {seat, row, column, cabin, side, position, hasWindow, overWing, exitRow, zone, nearLavatory, noRecline, extraLegroom, fee, feeZone}.
+ *   fee는 국내선 사전 좌석 요금(원, 운임과 별도): 0은 무료, null은 모름(일반석이 아니어도 null). feeZone은 요금 구역 이름, 무료 · 모름이면 null.
  *   항공사가 공개하지 않은 특징("모름")은 null로 나가고, 칸 이름(키)은 그대로 남는다.
  *   값 범위: hasWindow · overWing · noRecline · nearLavatory는 true / false / null(모름, false처럼 그리면 안 된다).
  *   exitRow · extraLegroom은 좌석 하나 단위의 true / false. side는 left · right · center, position은 window · middle · aisle,
@@ -23,13 +26,13 @@ const get = (path: string) => handle(new Request('http://x' + path), {})
 // oxlint-disable-next-line typescript/no-explicit-any
 const json = (res: Response): Promise<any> => res.json()
 const SEAT_KEYS = ['seat', 'row', 'column', 'cabin', 'side', 'position', 'hasWindow', 'overWing',
-  'exitRow', 'zone', 'nearLavatory', 'noRecline', 'extraLegroom']
+  'exitRow', 'zone', 'nearLavatory', 'noRecline', 'extraLegroom', 'fee', 'feeZone']
 
 test('배치도_하나를_돌려준다', async () => {
   const result = await get('/api/seatmaps/7C-B738-189')
   assert.equal(result.status, 200)
   const body = await json(result)
-  assert.deepEqual(Object.keys(body), ['id', 'airline', 'aircraft', 'name', 'seatCount', 'source', 'checkedOn', 'cabins', 'seats', 'facilities'])
+  assert.deepEqual(Object.keys(body), ['id', 'airline', 'aircraft', 'name', 'seatCount', 'source', 'checkedOn', 'cabins', 'seats', 'facilities', 'seatFees'])
   assert.equal(body.airline, '7C')
   assert.equal(body.aircraft, 'B737-800')
   assert.equal(body.seatCount, 189)
@@ -75,4 +78,14 @@ test('모름_칸은_null로_나가고_빠지지_않는다 (JS)', async () => {
     const map = await json(await get('/api/seatmaps/' + id))
     for (const seat of map.seats) assert.deepEqual(Object.keys(seat), SEAT_KEYS, `${id} ${seat.seat}`)
   }
+})
+
+test('노선과_출발일을_붙이면_그에_맞는_좌석_요금이_나간다', async () => {
+  const fee = async (q: string) => (await json(await get('/api/seatmaps/BX-A321-HL7210' + q))).seats.find((s: { seat: string }) => s.seat === '30A').fee
+  assert.equal(await fee('?from=GMP&to=CJU&date=2026-12-10'), 0)
+  assert.equal(await fee('?from=GMP&to=PUS&date=2026-12-10'), null)
+  assert.equal(await fee(''), null)
+  assert.equal(await fee('?from=<x>&to=CJU&date=nope'), null) // 틀린 값은 모르는 것으로
+  const ze = await json(await get('/api/seatmaps/ZE-B738-189'))
+  assert.equal(ze.seats.find((s: { seat: string }) => s.seat === '15A').fee, 13000) // 조건 없는 규칙은 노선을 몰라도 맞는다
 })

@@ -3,7 +3,7 @@
  * 요청 확인 규칙, 공항 코드 바꾸기, 편명 합치기, 그리고 상황 4가지:
  * ① 항공편 0개 → 200 빈 목록 · ② 국토부 실패 → 502 · ③ 잘못된 요청 → 400 · ④ 기종 모름 → 기종 칸만 비움.
  *
- * 항공편 한 개는 10칸이다 (이 창구의 약속은 이 주석이 전부다).
+ * 항공편 한 개는 11칸이다 (이 창구의 약속은 이 주석이 전부다).
  * 앞 5칸은 국토부 답: airline(항공사 이름) · flightNumber · departureTime "14:10" · arrivalTime · duration.
  * 뒤 5칸은 공항공사 답과 좌석 배치도:
  *  - aircraft: 화면 이름 ("B738" → "B737-800"). 표에 없는 코드는 코드 그대로, 짝이 없으면 "".
@@ -13,11 +13,21 @@
  *  - seatMapConfirmed: 후보가 정확히 하나로 정해졌으면 true (당일 편의 등록번호로 정해질 때 등).
  *    단, 항공사에 배치가 더 있는데 일부만 옮겨 적은 조합(파라타 A320)은 후보가 하나여도 false (등록번호로 정해질 때만 true).
  * 편명이 두 글자보다 짧거나 표에 없는 기종이어도 오류 없이 "배치도 없음"으로 나간다.
+ * 마지막 fares는 마이리얼트립 운임 등급들 [{adult, child, seats}], 싼 것부터. 편명 + 가장 가까운 출발 시각(1시간 안)으로 짝짓는다.
+ *  - adult · child: 편도 1인 금액(원) = 운임 + 세금 + 유류할증료 + 발권 수수료 1,000원. child는 모르면 null. 유아는 없다.
+ *  - seats: 그 등급의 남은 좌석 (마이리얼트립은 9에서 멈춘다). 짝이 없으면 [].
  *
  * 답에는 목록 옆에 aircraftMissing 한 칸이 더 있다: 기종이 빈 편(aircraft "")이 있다면 그 이유. 화면이 카드에 이유를 적는다.
  *  - "NOT_YET": 날짜가 8일 넘게 멀다. 공항공사는 오늘 ~ 7일 뒤까지만 기록을 준다 (공항공사가 어떻게 답했든 이 이유가 먼저다).
  *  - "FAILED": 공항공사가 한 쪽이라도 제대로 답하지 않았다 (다시 검색하면 나올 수 있다).
  *  - "NO_RECORD": 공항공사가 다 답했는데 그 편의 기록이 없다. 기종이 빈 편이 하나도 없을 때도 이 값이다.
+ *
+ * fareMissing은 운임이 빈 편(fares [])이 있다면 그 이유, faresCheckedAt은 운임을 받은 한국 시각("2026-11-30T14:41", 없으면 null).
+ *  - "OFF": 운임을 꺼 두었다 (config.fareEnabled false, 지금 배포 상태). 마이리얼트립을 부르지 않고 모든 편이 fares [].
+ *  - "FAILED": 마이리얼트립이 답하지 않았고 1시간 안에 받아 둔 운임도 없다. 운임이 없어도 항공편 목록은 200으로 나간다.
+ *  - "PARTIAL": 마이리얼트립이 싼 순서로 100개까지만 줬다 (비싼 편의 운임이 빠졌을 수 있다).
+ *  - "NO_FARE": 다 줬는데 그 편이 없다 (매진 · 출발 1시간 안 등). 운임이 빈 편이 없을 때도 이 값이다.
+ * 같은 노선 · 날짜의 운임은 보관함(PROFILES)에 10분 두고 다시 쓴다.
  */
 import assert from 'node:assert/strict'
 import http from 'node:http'
@@ -27,6 +37,7 @@ import { type KacItem, nearestRecord } from '../aircraft/kac.ts'
 import { config } from '../config.ts'
 import { handle } from '../index.ts'
 import { fromKst, kst } from '../kst.ts'
+import { checkedAtKst, faresOf, findFares } from './fare.ts'
 import { notDeparted, validDay } from './flights.ts'
 import type { Flight } from './molit.ts'
 
@@ -36,8 +47,10 @@ const REAL_CONFIG = { ...config }
 // 가짜 국토부 서버 — 테스트마다 돌려줄 응답(몸통·상태·지연)을 바꿔 끼운다
 // 가짜 공항공사 서버(/kac) — pageNo번째 쪽을 돌려주고, kacFailFromPage 쪽부터는 500으로 실패한다
 // hangFirstCalls — 국토부 · 공항공사 각각 처음 이만큼의 요청에는 끝내 답하지 않는다 (가끔 멈추는 연결)
+// 가짜 마이리얼트립(/mrt) — POST 몸통을 받아 두고 mrtBody를 돌려준다
 const fake = {
   molitBody: '', molitStatus: 200, molitDelayMs: 0, molitCalls: 0, molitLastQuery: '',
+  mrtBody: '', mrtStatus: 200, mrtCalls: 0, mrtLastBody: '',
   kacPages: [] as string[], kacFailFromPage: Infinity, kacDelayMs: 0, kacCalls: 0, kacLastQuery: '',
   hangFirstCalls: 0,
 }
@@ -47,7 +60,15 @@ const server = http.createServer((req, res) => {
     if (calls <= fake.hangFirstCalls) return
     setTimeout(() => res.writeHead(status, { 'Content-Type': 'application/json;charset=UTF-8' }).end(body), delayMs).unref()
   }
-  if (path.startsWith('/kac')) {
+  if (path.startsWith('/mrt')) {
+    fake.mrtCalls++
+    let body = ''
+    req.on('data', chunk => { body += chunk })
+    req.on('end', () => {
+      fake.mrtLastBody = body
+      res.writeHead(fake.mrtStatus, { 'Content-Type': 'application/json' }).end(fake.mrtBody)
+    })
+  } else if (path.startsWith('/kac')) {
     fake.kacCalls++
     fake.kacLastQuery = query
     const page = Number(/pageNo=(\d+)/.exec(query)?.[1] ?? 1)
@@ -69,6 +90,7 @@ before(async () => {
   Object.assign(config, {
     molitBaseUrl: `http://127.0.0.1:${port}`, molitTimeoutMs: 300,
     kacBaseUrl: `http://127.0.0.1:${port}/kac`, kacTimeoutMs: 300,
+    fareUrl: `http://127.0.0.1:${port}/mrt`, fareTimeoutMs: 300, fareEnabled: true, // 운임 테스트는 켠 상태로 한다
   })
 })
 after(() => {
@@ -80,6 +102,7 @@ beforeEach(() => {
   Object.assign(fake, {
     molitBody: molitJson('""'), // 기본은 "항공편 0개" 정상 응답
     molitStatus: 200, molitDelayMs: 0, molitCalls: 0, molitLastQuery: '',
+    mrtBody: mrtJson(0), mrtStatus: 200, mrtCalls: 0, mrtLastBody: '',
     kacPages: [], kacFailFromPage: Infinity, kacDelayMs: 0, kacCalls: 0, kacLastQuery: '',
     hangFirstCalls: 0,
   })
@@ -134,6 +157,18 @@ function kacItem(flightNo: string, hhmm: string, io: string, airport: string, ci
 /** 공항공사 정상 응답 한 쪽. totalCount는 모든 쪽을 합친 기록 수 (한 쪽 100건으로 쪽 수를 센다: 101이면 2쪽). */
 function kacPage(totalCount: number, ...items: string[]): string {
   return `{"response":{"header":{"resultCode":"00","resultMsg":"NORMAL SERVICE."},"body":{"numOfRows":100,"pageNo":1,"totalCount":${totalCount},"items":{"item":[${items.join(',')}]}}}}`
+}
+
+/**
+ * 마이리얼트립 정상 응답 (JSON-RPC로 감싼 도구 결과). total은 마이리얼트립에 있는 전체 개수 — items보다 크면 다 주지 않은 것이다.
+ * 항목은 실제 응답의 칸을 갖췄다 (2026-12-10 RS6439 실측값).
+ */
+function mrtJson(total: number, ...items: string[]): string {
+  const result = `{"success":true,"meta":{"status":200},"result":{"summary":{"totalOutbound":${total},"totalInbound":0,"returned":${items.length}},"items":[${items.join(',')}]}}`
+  return JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: result }] } })
+}
+function mrtItem(flightNumber: string, time: string, adult: number, seats = 9, childTax = 2000): string {
+  return `{"airline":{"code":"${flightNumber.slice(0, 2)}"},"outbound":{"flightNumber":"${flightNumber}","departTime":"${time}","seatClass":"X","availableSeats":${seats},"adultFare":100,"adultTax":4000,"adultFuel":25300,"childFare":100,"childTax":${childTax},"childFuel":25300},"price":{"currency":"KRW","total":${adult}}}`
 }
 
 // ── 상황 ③ 잘못된 요청 → 400, 국토부에는 묻지 않음 ──
@@ -259,7 +294,7 @@ test('배치도가_있는_기종은_화면_이름을_붙이고_추천_가능으�
   assert.equal(flights[0].seatMapReady, true)
   assert.deepEqual([...flights[0].seatMaps].sort(), ['7C-B738-174', '7C-B738-189'])
   assert.equal(flights[0].seatMapConfirmed, false)
-  assert.equal(Object.keys(flights[0]).length, 10)
+  assert.equal(Object.keys(flights[0]).length, 11)
 })
 
 test('배치도가_없는_기종은_코드를_이름으로_쓰고_준비_중으로_표시한다', async () => {
@@ -546,7 +581,7 @@ test('8일_넘게_먼_날짜면_공항공사가_어떻게_답하든_이유는_NO
 
 const TODAY_2PM = fromKst('2026-11-09', '14:00')
 const flight = (airline: string, flightNumber: string, departureTime: string, arrivalTime: string): Flight =>
-  ({ airline, flightNumber, departureTime, arrivalTime, duration: '1시간 10분', aircraft: '', aircraftCode: '', seatMapReady: false, seatMaps: [], seatMapConfirmed: false })
+  ({ airline, flightNumber, departureTime, arrivalTime, duration: '1시간 10분', aircraft: '', aircraftCode: '', seatMapReady: false, seatMaps: [], seatMapConfirmed: false, fares: [] })
 const ONE_PM_AND_THREE_PM = [flight('제주항공', '7C101', '13:00', '14:10'), flight('진에어', 'LJ303', '15:00', '16:10')]
 
 test('오늘_14시면_13시_편은_빠지고_15시_편은_남는다', () => {
@@ -646,3 +681,135 @@ test('공항공사_답에_전체_개수가_없으면_첫_쪽만_받는다 (JS)',
   assert.equal(flights[0].aircraftCode, 'B738')
   assert.equal(fake.kacCalls, 1)
 })
+
+// ── 운임 (마이리얼트립) ──
+
+test('운임은_편명과_출발_시각으로_붙고_발권_수수료를_더해_싼_것부터_나간다', async () => {
+  twoMolitFlights()
+  fake.mrtBody = mrtJson(4,
+    mrtItem('7C115', '14:10', 66200, 9),
+    mrtItem('7C115', '14:10', 29400, 2),
+    mrtItem('7C115', '20:00', 10000), // 같은 편명이 저녁에 한 번 더 뜬다 — 14:10 편과 섞이지 않는다
+    mrtItem('LJ569', '14:35', 31000, 5, 0))
+
+  const body = await json(await search('GMP', 'CJU', VALID_DATE))
+
+  assert.deepEqual(body.flights[0].fares, [{ adult: 30400, child: 28400, seats: 2 }, { adult: 67200, child: 28400, seats: 9 }])
+  assert.deepEqual(body.flights[1].fares, [{ adult: 32000, child: 26400, seats: 5 }])
+  assert.equal(body.fareMissing, 'NO_FARE')
+  assert.match(body.faresCheckedAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
+})
+
+test('마이리얼트립에는_성인_1_소아_1로_우리_공항_코드와_날짜를_묻는다', async () => {
+  twoMolitFlights()
+  await search('GMP', 'PUS', VALID_DATE)
+
+  const args = JSON.parse(fake.mrtLastBody).params.arguments
+  assert.deepEqual([args.origin, args.destination, args.departDate], ['GMP', 'PUS', VALID_DATE])
+  assert.deepEqual(args.passengers, { adults: 1, children: 1 })
+})
+
+test('출발_시각이_1시간_넘게_다르면_같은_편으로_보지_않는다', async () => {
+  twoMolitFlights()
+  fake.mrtBody = mrtJson(1, mrtItem('7C115', '15:20', 29400))
+
+  assert.deepEqual((await json(await search('GMP', 'CJU', VALID_DATE))).flights[0].fares, [])
+})
+
+test('마이리얼트립이_막으면_운임만_비우고_이유는_FAILED', async () => {
+  twoMolitFlights()
+  fake.mrtBody = JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: '{"error":"Rate limit exceeded","code":"RATE_LIMITED","retryAfter":8}' }] } })
+
+  const result = await search('GMP', 'CJU', VALID_DATE)
+  assert.equal(result.status, 200)
+  const body = await json(result)
+  assert.equal(body.flights.length, 2)
+  assert.deepEqual(body.flights[0].fares, [])
+  assert.equal(body.fareMissing, 'FAILED')
+  assert.equal(body.faresCheckedAt, null)
+})
+
+test('마이리얼트립이_HTTP_오류여도_목록은_나간다', async () => {
+  twoMolitFlights()
+  fake.mrtStatus = 500
+
+  const result = await search('GMP', 'CJU', VALID_DATE)
+  assert.equal(result.status, 200)
+  assert.equal((await json(result)).fareMissing, 'FAILED')
+})
+
+test('마이리얼트립이_100개까지만_주면_이유는_PARTIAL', async () => {
+  twoMolitFlights()
+  fake.mrtBody = mrtJson(205, mrtItem('7C115', '14:10', 29400))
+
+  assert.equal((await json(await search('GMP', 'CJU', VALID_DATE))).fareMissing, 'PARTIAL')
+})
+
+test('SSE_모양의_답도_읽는다', async () => {
+  twoMolitFlights()
+  fake.mrtBody = 'event: message\ndata: ' + mrtJson(1, mrtItem('7C115', '14:10', 29400)) + '\n\n'
+
+  assert.equal((await json(await search('GMP', 'CJU', VALID_DATE))).flights[0].fares[0].adult, 30400)
+})
+
+// ── 운임 보관 (10분 다시 쓰기, 실패하면 1시간 안 값) ──
+
+function storeEnv() {
+  const store = new Map<string, string>()
+  return { store, env: { ...ENV, PROFILES: { get: async (k: string) => store.get(k) ?? null, put: async (k: string, v: string) => store.set(k, v), delete: async (k: string) => store.delete(k) } } }
+}
+const T0 = fromKst('2026-12-01', '12:00')
+
+test('같은_노선_날짜는_10분_동안_다시_묻지_않는다', async () => {
+  const { env, store } = storeEnv()
+  fake.mrtBody = mrtJson(1, mrtItem('7C115', '14:10', 29400))
+
+  await findFares(env, 'GMP', 'CJU', '2026-12-05', T0)
+  const again = await findFares(env, 'GMP', 'CJU', '2026-12-05', T0 + 9 * 60_000)
+  assert.equal(fake.mrtCalls, 1)
+  assert.ok(store.has('fare:GMP:CJU:2026-12-05'))
+  assert.equal(again!.checkedAt, T0) // 처음 받은 시각 그대로
+
+  await findFares(env, 'GMP', 'CJU', '2026-12-05', T0 + 11 * 60_000)
+  assert.equal(fake.mrtCalls, 2)
+  await findFares(env, 'GMP', 'CJU', '2026-12-06', T0 + 11 * 60_000) // 다른 날짜는 따로
+  assert.equal(fake.mrtCalls, 3)
+})
+
+test('마이리얼트립이_실패하면_1시간_안에_받아_둔_운임을_받은_시각과_함께_쓴다', async () => {
+  const { env } = storeEnv()
+  fake.mrtBody = mrtJson(1, mrtItem('7C115', '14:10', 29400))
+  await findFares(env, 'GMP', 'CJU', '2026-12-05', T0)
+  fake.mrtStatus = 500
+
+  const stale = await findFares(env, 'GMP', 'CJU', '2026-12-05', T0 + 30 * 60_000)
+  assert.equal(stale!.checkedAt, T0)
+  assert.deepEqual(faresOf(stale, '7C115', '14:10'), [{ adult: 30400, child: 28400, seats: 9 }])
+  assert.equal(checkedAtKst(stale!), '2026-12-01T12:00')
+
+  assert.equal(await findFares(env, 'GMP', 'CJU', '2026-12-05', T0 + 61 * 60_000), null)
+})
+
+test('보관함이_고장나도_운임은_받아_온다', async () => {
+  fake.mrtBody = mrtJson(1, mrtItem('7C115', '14:10', 29400))
+  const broken = { ...ENV, PROFILES: { get: async () => { throw new Error('D1 down') }, put: async () => { throw new Error('D1 down') }, delete: async () => null } }
+
+  const fares = await findFares(broken, 'GMP', 'CJU', '2026-12-05', T0)
+  assert.equal(faresOf(fares, '7C115', '14:10')[0].adult, 30400)
+})
+
+test('운임을_꺼_두면_마이리얼트립을_부르지_않고_이유는_OFF', async () => {
+  twoMolitFlights()
+  config.fareEnabled = false
+  try {
+    const body = await json(await search('GMP', 'CJU', VALID_DATE))
+    assert.equal(fake.mrtCalls, 0)
+    assert.deepEqual(body.flights.map((f: Flight) => f.fares), [[], []])
+    assert.equal(body.fareMissing, 'OFF')
+    assert.equal(body.faresCheckedAt, null)
+  } finally {
+    config.fareEnabled = true
+  }
+})
+
+test('배포_설정은_운임이_꺼져_있다', () => assert.equal(REAL_CONFIG.fareEnabled, false))

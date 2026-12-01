@@ -2,11 +2,14 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { getBookingGuide, getBookingLink, parsePassengers } from '../booking'
 import Button from '../components/Button'
 import RecommendStatus from '../components/RecommendStatus'
+import { seatFeeLine } from '../fare'
 import TabBar from '../components/TabBar'
 import { getSeatProfile } from '../seatProfile'
 import { useRecommendation, type ScoreItem } from '../recommend'
 import { legLabel, otherLeg, swapLeg } from '../roundTrip'
 import { addTrip } from '../searchHistory'
+import { seatMapUrl, type SeatMap } from '../seatMap'
+import { useJson } from '../useJson'
 import './SeatDetailPage.css'
 
 // 서버가 준 항목 이름을 문장으로 바꾸는 표. 문구는 임시다 (디자인 확인).
@@ -73,6 +76,9 @@ function SeatDetailPage() {
   const otherRecommendation = useRecommendation(other ?? searchParams)
   // 주소의 seat이 추천 좌석이 아니면(주소를 직접 고친 경우 등) 1위 좌석을 보여 준다
   const detail = recommendation?.seats.find((item) => item.seat === searchParams.get('seat')) ?? recommendation?.seats[0]
+  // 좌석 추가금은 배치도에 있다 (좌석맵 화면과 같은 창구)
+  const seatMapId = searchParams.get('seatMap')
+  const { data: seatMap } = useJson<SeatMap>(seatMapId ? seatMapUrl(seatMapId, searchParams) : null)
 
   if (!detail) {
     return (
@@ -91,6 +97,7 @@ function SeatDetailPage() {
   const leg = legLabel(searchParams)
   const isReturn = searchParams.get('leg') === 'return'
   const outboundSeat = isReturn ? other?.get('seat') : null
+  const seatData = seatMap?.seats.find((item) => item.seat === seat)
 
   // 지금 보는 좌석(주소의 seat이 틀렸으면 1위 좌석)을 가는 편 좌석으로 싣고, 오는 편 추천으로 넘어간다
   function handleReturnLeg() {
@@ -129,6 +136,14 @@ function SeatDetailPage() {
                 : TRADEOFFS[detail.tradeoff]}
           </p>
         </section>
+        {/* 좌석 추가금. 항공권 가격은 보여 주지 않는다 (예매 화면에서 확인). 문구는 임시다 (디자인 확인) */}
+        {seatData && (
+          <section className="info-box info-box--outline">
+            <h2>좌석 추가금</h2>
+            <p>{seatFeeLine(seatData)}</p>
+            <p>항공사 사전 좌석 지정 온라인 가격이에요 (편도 1석). 항공권 가격은 예매 화면에서 확인해 주세요.</p>
+          </section>
+        )}
         <section className="info-box info-box--outline">
           <h2>정보 신뢰도</h2>
           <p>좌석 구조 높음 · 햇빛 높음 · 소음 보통 · 흔들림 참고</p>

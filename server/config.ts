@@ -51,6 +51,20 @@ export const config = {
   // 기상청이 이 시간 안에 답하지 않으면 한 번 더 묻고, 그래도 없으면 날씨 한 줄만 빼고 추천은 그대로 나간다 (한 번에 3초)
   // 평소 답은 1.2 ~ 1.7초. 날씨는 설명 한 줄이라 추천을 오래 붙잡지 않도록 두 번까지만 묻는다 (weather/kma.ts)
   kmaTimeoutMs: 3000,
+  // 항공권 운임을 붙일지. 2026-12-01 끔: 붐비는 노선은 싼 순서 100개까지만 와서 아침 편 등 약 20%의 운임이 빠지고(김포→제주 98편 중 19편),
+  // 판매처마다 가격이 달라(네이버 최저가보다 1~3천 원 비쌈) 예매 가격과 맞출 수 없다. 화면은 좌석 추가금만 보여 준다.
+  // 마이리얼트립 문의(100개 제한 · 이용 조건)가 풀리면 true로 켠다. 꺼져 있으면 마이리얼트립을 부르지 않고 fareMissing은 "OFF"
+  fareEnabled: false,
+  // 마이리얼트립 공식 MCP 서버 — 국내선 운임 (flight/fare.ts). 인증키 없음
+  fareUrl: 'https://mcp-servers.myrealtrip.com/mcp',
+  // 평소 답은 약 1.4초 (2026-11-30). 이 시간 안에 답이 없으면 운임만 비우고 항공편 목록은 보여준다. 다시 묻지 않는다 (호출 제한)
+  fareTimeoutMs: 3000,
+  // 같은 노선 · 날짜의 운임을 다시 쓰는 시간 (10분). 마이리얼트립은 1~2분에 6~7번 넘게 부르면 막는다
+  fareCacheMs: 10 * 60_000,
+  // 마이리얼트립이 답하지 않을 때 이만큼 지난 운임까지는 받은 시각과 함께 보여준다 (1시간)
+  fareStaleMs: 60 * 60_000,
+  // 마이리얼트립 발권 수수료 (1인, 유아 제외). 예약 화면의 요금 상세로 확인 (2026-11-30)
+  ticketingFee: 1000,
   // 네이버 로그인 — https://developers.naver.com/docs/login/devguide/devguide.md
   naverAuthUrl: 'https://nid.naver.com/oauth2.0',
   naverApiUrl: 'https://openapi.naver.com',

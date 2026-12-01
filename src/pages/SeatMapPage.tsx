@@ -7,7 +7,8 @@ import StatusMessage from '../components/StatusMessage'
 import TabBar from '../components/TabBar'
 import { useRecommendation } from '../recommend'
 import { legLabel } from '../roundTrip'
-import { CABIN_NAMES, describeSeat, getWingCaption, type Seat, type SeatMap } from '../seatMap'
+import { seatFeeLine } from '../fare'
+import { CABIN_NAMES, describeSeat, getWingCaption, seatMapUrl, type Seat, type SeatMap } from '../seatMap'
 import { useJson } from '../useJson'
 import './SeatMapPage.css'
 
@@ -152,6 +153,7 @@ function SeatPlan({ seatMap }: { seatMap: SeatMap }) {
             <>
               <p className="seat-info-title">{viewed.seat}</p>
               <p>{seatInfo.facts.join(' · ')}</p>
+              <p>{seatFeeLine(viewed)}</p>
               {seatInfo.unknowns.length > 0 && <p>항공사가 알려 주지 않은 정보: {seatInfo.unknowns.join(' · ')}</p>}
             </>
           ) : (
@@ -173,7 +175,7 @@ function SeatMapPage() {
   // 값이 없으면 확정이 아닌 것으로 본다 (모르는데 확정인 것처럼 보이면 안 된다)
   const isConfirmed = searchParams.get('seatMapConfirmed') === 'true'
 
-  const { data: seatMap, retry } = useJson<SeatMap>(seatMapId ? `/api/seatmaps/${encodeURIComponent(seatMapId)}` : null)
+  const { data: seatMap, retry } = useJson<SeatMap>(seatMapId ? seatMapUrl(seatMapId, searchParams) : null)
   // 후보가 여럿일 때만, 고르기 칸에 보여 줄 배치 이름을 받는다
   const { data: summary } = useJson<{ seatMaps: { id: string; name: string }[] }>(
     candidates.length > 1 ? '/api/seatmaps' : null,

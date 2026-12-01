@@ -77,5 +77,6 @@
       "afterRow": 32,
       "side": "center"
     }
-  ]
+  ],
+  "seatFees": null
 }

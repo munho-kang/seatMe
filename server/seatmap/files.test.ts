@@ -24,7 +24,7 @@ test('좌석_수가_공식_좌석_수와_같다', () => { // officialSeats가 nu
 })
 
 const KEYS = ['id', 'airline', 'aircraftCodes', 'name', 'order', 'officialSeats', 'registrations',
-  'source', 'checkedOn', 'cabins', 'exitRows', 'extraLegroom', 'overWing', 'noWindow', 'noRecline', 'facilities']
+  'source', 'checkedOn', 'cabins', 'exitRows', 'extraLegroom', 'overWing', 'noWindow', 'noRecline', 'facilities', 'seatFees']
 
 test('칸_이름이_정해진_것뿐이고_모름_칸도_꼭_적혀_있다', () => { // 빠져도, 더 있어도 실패
   for (const name of NAMES) {

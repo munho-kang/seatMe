@@ -7,10 +7,24 @@ type Ref = string | number
 export type Cabin = { class: string; fromRow: number; toRow: number; seats: string; missing?: Ref[] | null }
 export type RowRange = { fromRow: number; toRow: number }
 export type Facility = { type: string; afterRow: number; side: string }
+/**
+ * 국내선 일반석 사전 좌석 요금 규칙 하나 (항공권 운임과 따로 내는 돈, 편도 1석 · 온라인 구매가 · 원).
+ * routes는 이 규칙이 맞는 노선 ["GMP-CJU", "CJU-GMP"] (방향마다 적는다), null이면 모든 노선.
+ * fromDate · toDate는 맞는 출발일 범위 'YYYY-MM-DD' (양 끝 포함), null이면 끝이 없다.
+ * zones는 구역마다 요금과 좌석 표기(열 전체 "15" 또는 좌석 하나 "23F"). 한 좌석이 두 구역에 들면 멈춘다.
+ * 일반석인데 어느 구역에도 없는 좌석은 0원이다. 그래서 zones가 []이면 일반석 전 좌석 무료다.
+ */
+export type SeatFeeRule = {
+  source: string; checkedOn: string
+  routes: string[] | null; fromDate: string | null; toDate: string | null
+  zones: { zone: string; price: number; seats: Ref[] }[]
+}
+const ROUTE = /^[A-Z]{3}-[A-Z]{3}$/
+const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 /**
  * 배치도 파일(server/seatmaps/*.json) 한 개의 모양. 짧은 설명이며, expand가 좌석 목록으로 펼친다.
- * 칸 16개는 전부 적는다. 좌석을 가리키는 표기(missing · extraLegroom · noWindow · noRecline · exitRows)는
+ * 칸 17개는 전부 적는다. 좌석을 가리키는 표기(missing · extraLegroom · noWindow · noRecline · exitRows)는
  * 숫자만 있으면 그 열 전체("14"), 아니면 좌석 하나("11A")다.
  * officialSeats · overWing · noWindow · noRecline · extraLegroom은 null이 "모름"(항공사가 그 배치에서 공개 안 함),
  * 빈 목록 []은 "공개했고 해당 좌석 없음"이다.
@@ -35,6 +49,8 @@ export type SeatMapFile = {
   noRecline: Ref[] | null // 등받이가 고정된 좌석
   // afterRow는 "이 열 바로 뒤"이고 0은 맨 앞. lavatory · galley가 하나도 없으면 nearLavatory는 모름(null)이다.
   facilities: Facility[] | null
+  // 좌석 요금 규칙들. 노선 · 출발일에 맞는 첫 규칙을 쓴다 (applyFees). null이거나 맞는 규칙이 없으면 모름
+  seatFees: SeatFeeRule[] | null
 }
 
 /** null은 "항공사가 알려 주지 않아 모름"이다. */
@@ -52,6 +68,9 @@ export type Seat = {
   nearLavatory: boolean | null
   noRecline: boolean | null
   extraLegroom: boolean
+  // 좌석 요금(원). 0은 무료, null은 모름 (파일에 요금이 없거나 일반석이 아님 — 일반석이 아니면 별도 운임이다)
+  fee: number | null
+  feeZone: string | null // 요금 구역 이름. 무료이거나 모르면 null
 }
 
 /** 화면으로 나가는 배치도: 파일의 짧은 설명을 좌석 하나하나로 펼친 것. */
@@ -66,6 +85,7 @@ export type SeatMap = {
   cabins: { class: string; fromRow: number; toRow: number; seats: string }[]
   seats: Seat[]
   facilities: Facility[]
+  seatFees: { source: string; checkedOn: string } | null // 고른 좌석 요금 규칙의 출처. null이면 요금을 모른다
 }
 
 const CLASSES = new Set(['first', 'business', 'premium', 'economy'])
@@ -118,7 +138,7 @@ export function expand(f: SeatMapFile): SeatMap {
         seats.push({
           seat: seatId, row: r.number, column: group[c], cabin: r.cabin.class, side, position,
           hasWindow: null, overWing: null, exitRow: false, zone,
-          nearLavatory: lavatoryKnown ? near[i] : null, noRecline: null, extraLegroom: false,
+          nearLavatory: lavatoryKnown ? near[i] : null, noRecline: null, extraLegroom: false, fee: null, feeZone: null,
         })
       }
     }
@@ -133,6 +153,11 @@ export function expand(f: SeatMapFile): SeatMap {
   const wing = f.overWing ?? null
   if (wing !== null && !rows.some(r => r.number >= wing.fromRow && r.number <= wing.toRow))
     throw bad(id, 'overWing 범위에 열이 하나도 없다')
+  // 좌석 요금 규칙은 여기서 모두 검사만 하고, 요금은 노선 · 날짜를 아는 applyFees가 붙인다
+  if (f.seatFees != null) {
+    if (!Array.isArray(f.seatFees) || f.seatFees.length === 0) throw bad(id, 'seatFees는 null이거나 규칙이 하나 이상인 목록이다')
+    for (const rule of f.seatFees) checkRule(id, rule, seats)
+  }
 
   const out: Seat[] = seats.map(s => ({
     ...s,
@@ -149,7 +174,54 @@ export function expand(f: SeatMapFile): SeatMap {
     cabins: f.cabins.map(c => ({ class: c.class, fromRow: c.fromRow, toRow: c.toRow, seats: c.seats })),
     seats: out,
     facilities: (f.facilities ?? []).map(fac => ({ type: fac.type, afterRow: fac.afterRow, side: fac.side })),
+    seatFees: null,
   }
+}
+
+/**
+ * 노선 · 출발일에 맞는 좌석 요금을 붙인 배치도 (새 객체, map은 그대로). 맞는 규칙이 없으면 요금은 모두 null(모름)이다.
+ * route는 "GMP-CJU", date는 'YYYY-MM-DD'. 모르면 null — 그때는 노선 · 날짜 조건이 없는 규칙만 맞는다.
+ */
+export function applyFees(f: SeatMapFile, map: SeatMap, route: string | null, date: string | null): SeatMap {
+  const rule = (f.seatFees ?? []).find(r =>
+    (r.routes == null || (route !== null && r.routes.includes(route)))
+    && (r.fromDate == null || (date !== null && date >= r.fromDate))
+    && (r.toDate == null || (date !== null && date <= r.toDate)))
+  if (!rule) return map
+  const zones = zonesOf(f.id, rule, map.seats)
+  return {
+    ...map,
+    seats: map.seats.map(s => s.cabin !== 'economy' ? s
+      : { ...s, fee: zones.get(s.seat)?.price ?? 0, feeZone: zones.get(s.seat)?.zone ?? null }),
+    seatFees: { source: rule.source, checkedOn: rule.checkedOn },
+  }
+}
+
+function checkRule(id: string, rule: SeatFeeRule, seats: Seat[]) {
+  const keys = Object.keys(rule ?? {}).sort().join(',')
+  if (keys !== 'checkedOn,fromDate,routes,source,toDate,zones') throw bad(id, 'seatFees 규칙의 칸이 틀렸다: ' + keys)
+  if (typeof rule.source !== 'string' || !DATE.test(rule.checkedOn)) throw bad(id, 'seatFees 규칙의 source · checkedOn이 틀렸다')
+  if (rule.routes !== null && (!Array.isArray(rule.routes) || rule.routes.length === 0 || !rule.routes.every(r => ROUTE.test(r))))
+    throw bad(id, 'seatFees routes는 null이거나 "GMP-CJU" 모양의 목록이다')
+  for (const d of [rule.fromDate, rule.toDate])
+    if (d !== null && !DATE.test(d)) throw bad(id, 'seatFees fromDate · toDate는 null이거나 YYYY-MM-DD다: ' + d)
+  zonesOf(id, rule, seats)
+}
+
+/** 좌석 번호 → 그 좌석의 요금 구역. 구역은 일반석 좌석만 가리킬 수 있다. */
+function zonesOf(id: string, fees: SeatFeeRule, seats: Seat[]): Map<string, { zone: string; price: number }> {
+  if (!Array.isArray(fees.zones)) throw bad(id, 'seatFees.zones가 배열이 아니다')
+  const out = new Map<string, { zone: string; price: number }>()
+  for (const z of fees.zones) {
+    if (typeof z.zone !== 'string' || z.zone.trim() === '') throw bad(id, 'seatFees 구역 이름이 비었다')
+    if (!Number.isInteger(z.price) || z.price <= 0) throw bad(id, `seatFees ${z.zone} 요금은 1원 이상 정수다: ${z.price}`)
+    for (const seatId of refs(id, 'seatFees ' + z.zone, z.seats ?? [], seats)) {
+      if (seats.find(s => s.seat === seatId)?.cabin !== 'economy') throw bad(id, `seatFees ${z.zone}이(가) 일반석이 아닌 좌석을 가리킨다: ${seatId}`)
+      if (out.has(seatId)) throw bad(id, `seatFees에서 ${seatId}가 두 구역에 든다: ${out.get(seatId)!.zone}, ${z.zone}`)
+      out.set(seatId, { zone: z.zone, price: z.price })
+    }
+  }
+  return out
 }
 
 /** 객실 순서대로 열 목록을 만든다 (통째로 없는 열은 뺀다). 객실 칸 검사도 여기서 한다. */

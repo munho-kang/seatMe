@@ -34,7 +34,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     if (path === '/api/recommend') return await recommendApi(url.searchParams, env, Date.now())
     if (path === '/api/seatmaps') return seatMapListApi()
     const seatMapId = /^\/api\/seatmaps\/([^/]+)$/.exec(path)
-    if (seatMapId) return seatMapApi(decode(seatMapId[1]))
+    if (seatMapId) return seatMapApi(decode(seatMapId[1]), url.searchParams)
     return Response.json({ error: 'NOT_FOUND' }, { status: 404 })
   } catch (e) {
     console.error(redact(`창구에서 오류가 났어요: ${e instanceof Error ? e.stack : e}`, env))

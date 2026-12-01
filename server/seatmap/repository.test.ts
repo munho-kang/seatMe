@@ -9,7 +9,7 @@ function file(id: string, airline: string, codes: string[], order: number, ...re
     id, airline, aircraftCodes: codes, name: id, order, officialSeats: null, registrations,
     source: 'https://example.com', checkedOn: '2026-11-10',
     cabins: [{ class: 'economy', fromRow: 1, toRow: 1, seats: 'ABC DEF', missing: null }],
-    exitRows: [], extraLegroom: [], overWing: null, noWindow: null, noRecline: null, facilities: [],
+    exitRows: [], extraLegroom: [], overWing: null, noWindow: null, noRecline: null, facilities: [], seatFees: null,
   }
 }
 

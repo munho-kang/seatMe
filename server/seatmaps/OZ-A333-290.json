@@ -164,5 +164,15 @@
       "afterRow": 61,
       "side": "right"
     }
+  ],
+  "seatFees": [
+    {
+      "source": "https://www.koreanair.com (2026-12-17 출발편부터 아시아나 편은 대한항공 약관 · 국내선 모든 운임 무료 사전 좌석 배정)",
+      "checkedOn": "2026-11-19",
+      "routes": null,
+      "fromDate": "2026-12-17",
+      "toDate": null,
+      "zones": []
+    }
   ]
 }

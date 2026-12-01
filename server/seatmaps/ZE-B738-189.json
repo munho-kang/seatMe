@@ -52,5 +52,72 @@
       "afterRow": 15,
       "side": "both"
     }
+  ],
+  "seatFees": [
+    {
+      "source": "https://main.eastarjet.com (사전 좌석 구매 안내, 국내선 B737 189석)",
+      "checkedOn": "2026-11-19",
+      "routes": null,
+      "fromDate": null,
+      "toDate": null,
+      "zones": [
+        {
+          "zone": "앞자리 · 비상구열",
+          "price": 13000,
+          "seats": [
+            1,
+            15,
+            16
+          ]
+        },
+        {
+          "zone": "A구역",
+          "price": 7000,
+          "seats": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "zone": "B구역",
+          "price": 6000,
+          "seats": [
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ]
+        },
+        {
+          "zone": "C구역",
+          "price": 4000,
+          "seats": [
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32
+          ]
+        }
+      ]
+    }
   ]
 }

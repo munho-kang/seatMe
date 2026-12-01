@@ -31,6 +31,9 @@ export type Flight = {
   seatMaps: string[]
   // 후보가 하나로 정해졌는가. 후보 개수로 판단하지 않고 이 값을 그대로 쓴다 (후보가 하나여도 false일 수 있다)
   seatMapConfirmed: boolean
+  // 운임 등급들. 싼 것부터, 편도 1인 금액(원, 운임 · 세금 · 유류할증료 · 마이리얼트립 발권 수수료 1,000원 포함). 모르면 []
+  // child는 소아 1인 금액(모르면 null), seats는 그 등급의 남은 좌석(9에서 멈춤). 유아 운임은 없다. 실시간으로 바뀌는 참고 값이다
+  fares: { adult: number; child: number | null; seats: number }[]
 }
 
 function isAirportCode(value: string | null): value is AirportCode {

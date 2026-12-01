@@ -120,5 +120,20 @@
       "afterRow": 65,
       "side": "both"
     }
+  ],
+  "seatFees": [
+    {
+      "source": "https://www.airbusan.com (부가서비스 > 좌석, '25.9.8 발권분부터 · 검색 색인본: 부산-제주 · 김포-제주 · 울산-제주 모든 좌석 무료)",
+      "checkedOn": "2026-11-19",
+      "routes": [
+        "GMP-CJU",
+        "CJU-GMP",
+        "PUS-CJU",
+        "CJU-PUS"
+      ],
+      "fromDate": null,
+      "toDate": null,
+      "zones": []
+    }
   ]
 }
