@@ -29,7 +29,9 @@ function LandingPage() {
       </div>
 
       <footer className="screen-footer">
-        <Button onClick={() => window.location.assign('/api/auth/naver')}>네이버로 계속하기</Button>
+        <Button className="button--naver" onClick={() => window.location.assign('/api/auth/naver')}>
+          네이버로 계속하기
+        </Button>
         <Button variant="outline" onClick={() => navigate('/login')}>
           이메일로  로그인
         </Button>

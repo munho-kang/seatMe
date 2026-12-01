@@ -15,6 +15,17 @@
   color: var(--color-primary);
 }
 
+/* 네이버 로그인 버튼은 네이버 공식 초록색 */
+.button--naver,
+.button--naver:active {
+  background: var(--color-naver);
+  color: #ffffff;
+}
+
+.button--naver:active {
+  opacity: 0.85;
+}
+
 .landing-links {
   font-size: 12px;
   font-weight: 700;
