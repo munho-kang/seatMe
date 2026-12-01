@@ -41,6 +41,69 @@
   cursor: pointer;
 }
 
+/* 바텀 시트 (함께 좌석 찾기): 어두운 배경 위, 화면 아래에서 내용 높이만큼 올라온다. 탭바도 덮는다 */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  background: var(--color-dim);
+}
+
+.sheet--bottom {
+  top: auto;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  max-height: calc(100dvh - 39px);
+  overflow-y: auto;
+  border-radius: var(--radius-default) var(--radius-default) 0 0;
+}
+
+.sheet--bottom .sheet-header {
+  height: 60px;
+  padding: 0 16px 0 var(--sheet-margin);
+  border-bottom: 0;
+}
+
+.sheet--bottom .sheet-title {
+  font-size: 17px;
+  line-height: 20.4px;
+  color: var(--color-text);
+}
+
+.sheet--bottom .sheet-close {
+  width: 28px;
+  height: 28px;
+}
+
+.sheet-body {
+  padding: 20px var(--sheet-margin);
+}
+
+.sheet-lead {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 22.1px;
+}
+
+.sheet-lead-desc {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 18.2px;
+  color: var(--color-text-sub);
+}
+
+.sheet--bottom .sheet-footer {
+  gap: 10px;
+  padding: 13.7px var(--sheet-margin) 29px;
+  border-top-color: var(--color-border-light);
+}
+
+.sheet--bottom .sheet-footer .button {
+  flex: 1;
+  border-radius: var(--radius-button);
+}
+
 .sheet-footer {
   display: flex;
   flex-shrink: 0;
