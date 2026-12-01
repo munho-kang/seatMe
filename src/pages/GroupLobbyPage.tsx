@@ -1,48 +1,59 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import Button from '../components/Button'
-import { GroupFlightCard, InviteSheet, MemberRow, SeatingSheet } from '../components/Group'
+import { GroupFlightCard, GroupStatus, InviteSheet, LivePreview, MemberRow, SeatingSheet } from '../components/Group'
 import Sheet from '../components/Sheet'
 import TabBar from '../components/TabBar'
 import clockIcon from '../assets/icon-clock-small.svg'
 import plusIcon from '../assets/icon-plus-small.svg'
 import rightIcon from '../assets/icon-right.svg'
-import { MEMBERS, SEATING_LABELS, type Member, type SeatingMode } from '../group'
+import { removeMember, renewInvite, reopenGroup, SEATING_LABELS, setSeating, toMembers, useGroup, type Member } from '../group'
 import './group.css'
 
-// Figma 상태 변형을 ?state=로 본다: alone(나 혼자) · partial(일부만 완료, 기본) · done(전원 완료) · expired(링크 만료)
-type LobbyState = 'alone' | 'partial' | 'done' | 'expired'
-
-const MEMBERS_BY_STATE: Record<LobbyState, Member[]> = {
-  alone: MEMBERS.slice(0, 1),
-  partial: MEMBERS,
-  done: MEMBERS.slice(0, 3),
-  expired: MEMBERS,
-}
+// 다른 사람의 참여 · 입력을 보려고 이 간격으로 다시 불러온다
+const POLL_MS = 4000
 
 type OpenSheet = 'confirm' | 'invite' | 'seating' | { kick: Member }
 
+// 대표자의 대기실 (?g=그룹 id). 참여자가 열면 입력 완료 화면으로, 참여하지 않은 사람이 열면 참여 화면으로 보낸다
 function GroupLobbyPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const state = (searchParams.get('state') as LobbyState | null) ?? 'partial'
-  const [members, setMembers] = useState(MEMBERS_BY_STATE[state] ?? MEMBERS)
-  const [seating, setSeating] = useState<SeatingMode>('side')
+  const id = searchParams.get('g')
+  const { group, error, reload, setGroup } = useGroup(id, POLL_MS)
   const [menuFor, setMenuFor] = useState<string>()
   const [openSheet, setOpenSheet] = useState<OpenSheet>()
+  const [actionError, setActionError] = useState<string>()
 
+  useEffect(() => {
+    if (!group) return
+    if (!group.me) navigate(`/group/join?g=${group.id}`, { replace: true })
+    else if (!group.me.isHost) navigate(`/group/sent?g=${group.id}`, { replace: true })
+  }, [group, navigate])
+
+  if (!group || !group.me?.isHost) return <GroupStatus error={error} onRetry={reload} />
+
+  const members = toMembers(group)
   const doneCount = members.filter((member) => member.isDone).length
   const waiting = members.filter((member) => !member.isDone)
-  const canAnalyze = doneCount >= 2
+  // 2명 이상 입력하면 실시간 BEST 3가 생기고, 대표자는 그 결과로 확정한다 (확정하면 예매할 수 있다)
+  const canAnalyze = doneCount >= 2 && (group.analysis?.bundles.length ?? 0) > 0
+
+  // 서버에 바꾼 것을 보내고, 돌아온 그룹으로 화면을 바꾼다
+  async function act(run: () => Promise<typeof group>) {
+    setActionError(undefined)
+    try {
+      setGroup((await run())!)
+      return true
+    } catch {
+      setActionError('요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요')
+      return false
+    }
+  }
 
   function handleAnalyze() {
     if (waiting.length > 0) setOpenSheet('confirm')
-    else navigate('/group/analyzing')
-  }
-
-  function handleKick(target: Member) {
-    setMembers(members.filter((member) => member !== target))
-    setOpenSheet(undefined)
+    else navigate(`/group/analyzing?g=${group!.id}`)
   }
 
   return (
@@ -53,9 +64,16 @@ function GroupLobbyPage() {
         <p className="group-sub">일행이 모두 입력하면 함께 앉을 좌석 묶음을 찾아요</p>
       </header>
 
-      <GroupFlightCard />
+      {searchParams.get('self') && (
+        <p className="group-self-note">
+          이 기기는 이미 대표자로 참여 중이라 초대 링크 대신 대기실을 열었어요. 일행 화면은 다른 휴대폰이나 시크릿 창에서 링크를 열어 확인할 수
+          있어요.
+        </p>
+      )}
 
-      {state === 'expired' && (
+      <GroupFlightCard flight={group.flight} />
+
+      {group.invite.expired && (
         <section className="lobby-banner">
           <img src={clockIcon} alt="" width={16} height={16} />
           <p className="lobby-banner-title">초대 링크가 만료됐어요</p>
@@ -63,7 +81,7 @@ function GroupLobbyPage() {
           <button
             type="button"
             className="group-chip group-chip--selected lobby-banner-action"
-            onClick={() => setOpenSheet('invite')}
+            onClick={async () => (await act(() => renewInvite(group.id))) && setOpenSheet('invite')}
           >
             새 링크 만들기
           </button>
@@ -79,12 +97,16 @@ function GroupLobbyPage() {
 
       <ul className="member-list member-list--actions">
         {members.map((member) => (
-          <MemberRow key={member.name} member={member} onMore={member.isMe ? undefined : () => setMenuFor(member.name)}>
-            {menuFor === member.name && (
+          <MemberRow key={member.id} member={member} onMore={member.isMe ? undefined : () => setMenuFor(member.id)}>
+            {menuFor === member.id && (
               <>
                 <button type="button" className="member-menu-backdrop" aria-label="메뉴 닫기" onClick={() => setMenuFor(undefined)} />
                 <div className="member-menu" role="menu">
-                  <button type="button" role="menuitem" onClick={() => navigate('/group/preference')}>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => navigate(`/group/preference?g=${group.id}&member=${member.id}`)}
+                  >
                     선호 대신 입력
                   </button>
                   <button
@@ -106,14 +128,29 @@ function GroupLobbyPage() {
         {members.length === 1 && <li className="lobby-empty-row">일행이 링크로 들어오면 여기에 보여요</li>}
       </ul>
 
-      <button type="button" className="lobby-invite" onClick={() => setOpenSheet('invite')}>
-        <img src={plusIcon} alt="" width={16} height={16} />
-        더 초대하기
-      </button>
+      {!group.closed && members.length < group.maxMembers && (
+        <button
+          type="button"
+          className="lobby-invite"
+          onClick={async () => (!group.invite.expired || (await act(() => renewInvite(group.id)))) && setOpenSheet('invite')}
+        >
+          <img src={plusIcon} alt="" width={16} height={16} />
+          더 초대하기
+        </button>
+      )}
+
+      {!group.me.prefs && (
+        <button type="button" className="text-link group-link lobby-result-link" onClick={() => navigate(`/group/preference?g=${group.id}`)}>
+          내 선호 입력하기
+          <img src={rightIcon} alt="" width={13} height={13} />
+        </button>
+      )}
+
+      <LivePreview group={group} onOpen={navigate} />
 
       <section className="lobby-seating">
         앉는 방식
-        <span className="lobby-seating-value">{SEATING_LABELS[seating]}</span>
+        <span className="lobby-seating-value">{SEATING_LABELS[group.seating]}</span>
         <button type="button" className="text-link group-link" onClick={() => setOpenSheet('seating')}>
           변경
           <img src={rightIcon} alt="" width={13} height={13} />
@@ -121,40 +158,55 @@ function GroupLobbyPage() {
       </section>
 
       <footer className="screen-footer group-footer">
-        {!canAnalyze && <p className="group-cta-hint">2명 이상 입력을 마치면 분석할 수 있어요</p>}
-        <Button className="group-cta" disabled={!canAnalyze} onClick={handleAnalyze}>
-          마감하고 좌석 분석하기
-        </Button>
+        {actionError && <p className="group-error">{actionError}</p>}
+        {group.closed ? (
+          <>
+            <p className="group-cta-hint">확정했어요. 새 참여와 선호 수정은 다시 열기 전까지 막혀 있어요</p>
+            <Button variant="outline" onClick={() => act(() => reopenGroup(group.id))}>
+              다시 열기
+            </Button>
+            <Button className="group-cta" onClick={() => navigate(`/group/result?g=${group.id}`)}>
+              확정한 자리로 예매하기
+            </Button>
+          </>
+        ) : (
+          <>
+            {!canAnalyze && <p className="group-cta-hint">2명 이상 입력하면 함께 앉을 자리가 바로 보여요</p>}
+            <Button className="group-cta" disabled={!canAnalyze} onClick={handleAnalyze}>
+              이 결과로 확정하기
+            </Button>
+          </>
+        )}
       </footer>
 
       <TabBar />
 
       {openSheet === 'confirm' && (
-        <Sheet title="좌석 분석" variant="bottom" onClose={() => setOpenSheet(undefined)}>
+        <Sheet title="결과 확정" variant="bottom" onClose={() => setOpenSheet(undefined)}>
           <div className="sheet-body">
-            <p className="sheet-lead">입력 전인 {waiting.length}명은 빼고 분석할까요?</p>
+            <p className="sheet-lead">입력 전인 {waiting.length}명은 빼고 확정할까요?</p>
             <p className="sheet-lead-desc">
               {waiting.map((member) => member.name).join(', ')}님은 아직 선호를 입력하지 않았어요. 입력을 마친 {doneCount}명의
-              선호로 좌석 묶음을 찾아요.
+              선호로 찾은 지금 결과로 확정해요.
             </p>
           </div>
           <footer className="sheet-footer">
             <Button variant="outline" onClick={() => setOpenSheet(undefined)}>
               조금 더 기다리기
             </Button>
-            <Button onClick={() => navigate('/group/analyzing')}>빼고 분석하기</Button>
+            <Button onClick={() => navigate(`/group/analyzing?g=${group.id}`)}>빼고 확정하기</Button>
           </footer>
         </Sheet>
       )}
 
-      {openSheet === 'invite' && <InviteSheet onClose={() => setOpenSheet(undefined)} />}
+      {openSheet === 'invite' && <InviteSheet group={group} onClose={() => setOpenSheet(undefined)} />}
 
       {openSheet === 'seating' && (
         <SeatingSheet
-          initialValue={seating}
+          initialValue={group.seating}
           onClose={() => setOpenSheet(undefined)}
-          onApply={(value) => {
-            setSeating(value)
+          onApply={async (value) => {
+            await act(() => setSeating(group.id, value)) // 서버가 새 앉는 방식으로 바로 다시 찾는다
             setOpenSheet(undefined)
           }}
         />
@@ -170,7 +222,13 @@ function GroupLobbyPage() {
             <Button variant="outline" onClick={() => setOpenSheet(undefined)}>
               취소
             </Button>
-            <Button className="button--danger-red" onClick={() => handleKick(openSheet.kick)}>
+            <Button
+              className="button--danger-red"
+              onClick={async () => {
+                await act(() => removeMember(group.id, openSheet.kick.id))
+                setOpenSheet(undefined)
+              }}
+            >
               내보내기
             </Button>
           </footer>

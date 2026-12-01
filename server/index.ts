@@ -2,6 +2,7 @@ import { emailLogin, resetPassword, sendCode, signup, withdraw } from './auth/em
 import { logout, naverCallback, naverLogin } from './auth/naver.ts'
 import { d1Store, type Env, redact } from './config.ts'
 import { flightsApi } from './flight/flights.ts'
+import { groupApi } from './group/api.ts'
 import { historyApi } from './history/api.ts'
 import { profileApi } from './profile/api.ts'
 import { recommendApi } from './recommend/api.ts'
@@ -15,6 +16,15 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url)
   const path = url.pathname
   const method = request.method === 'HEAD' ? 'GET' : request.method
+  // 함께 좌석 찾기는 창구 안에서 방법(GET · POST · PUT · DELETE)을 가린다 (group/api.ts)
+  if (path === '/api/groups' || path.startsWith('/api/groups/')) {
+    try {
+      return await groupApi(request, env, Date.now())
+    } catch (e) {
+      console.error(redact(`그룹 창구에서 오류가 났어요: ${e instanceof Error ? e.stack : e}`, env))
+      return Response.json({ error: 'INTERNAL' }, { status: 500 })
+    }
+  }
   // GET이 아닌 창구는 이것뿐이다 (프로필·기록 저장, 로그아웃, 이메일 가입·로그인·인증번호·비밀번호 찾기, 탈퇴)
   const allowed = path === '/api/profile' || path === '/api/history' ? ['GET', 'PUT']
     : POST_ONLY.has(path) ? ['POST'] : ['GET']

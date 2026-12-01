@@ -56,8 +56,9 @@ export const FEATURE_MAX = 4
 export function rank(map: SeatMap, sun: Sun, p: Preferences): Scored[] {
   // 열 번호는 건너뛴다(대한항공 일반석은 28열부터). 그래서 거리는 번호가 아니라 앞에서 몇 번째 줄인지로 잰다
   const rows = [...new Set(map.seats.map(s => s.row))].sort((a, b) => a - b)
+  const rowIndex = new Map(rows.map((row, i) => [row, i])) // 열 번호 → 앞에서 몇 번째 줄 (좌석마다 indexOf로 찾지 않게)
   const last = rows.length - 1
-  const wing = map.seats.filter(s => s.overWing === true).map(s => rows.indexOf(s.row))
+  const wing = map.seats.filter(s => s.overWing === true).map(s => rowIndex.get(s.row)!)
   const wingKnown = wing.length > 0
   const wingCenter = wingKnown ? (Math.min(...wing) + Math.max(...wing)) / 2.0 : last * WING_GUESS
   const farthest = Math.max(wingCenter, last - wingCenter)
@@ -79,7 +80,7 @@ export function rank(map: SeatMap, sun: Sun, p: Preferences): Scored[] {
   for (const s of map.seats) {
     // 등받이가 고정이라고 확인된 좌석은 추천하지 않는다. 모름(null)은 고정이라고 볼 수 없어 그대로 추천한다
     if (s.cabin !== 'economy' || s.noRecline === true) continue
-    const row = rows.indexOf(s.row)
+    const row = rowIndex.get(s.row)!
     const sunOnSide = s.side === 'left' ? sun.left : s.side === 'right' ? sun.right : 0
 
     const scores: Record<string, number> = {

@@ -572,9 +572,6 @@
   background: var(--color-surface-muted);
 }
 
-.map-seat:nth-of-type(5) {
-  margin-left: 19px;
-}
 
 .map-seat--other {
   background: var(--color-seat-recommended);
@@ -589,4 +586,69 @@
 .map-note {
   font-weight: 400;
   color: var(--color-text-sub);
+}
+
+/* 묶음 좌석맵의 통로 자리 (객실 좌석 배열의 빈칸마다) */
+.map-aisle {
+  flex: none;
+  width: 14px;
+}
+
+/* 한 열이 7석 이상인 넓은 기종은 좌석 칸을 줄인다 */
+.map-row--wide .map-seat {
+  width: 28px;
+}
+
+/* 그 열에 없는 좌석은 자리만 비워 둔다 */
+.map-seat--none {
+  visibility: hidden;
+}
+
+/* 서버 요청이 실패했을 때 버튼 위 한 줄 */
+.group-error {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--color-danger);
+}
+
+/* 대기실의 "지난 분석 결과 보기" · "내 선호 입력하기" */
+.lobby-result-link {
+  margin: 12px 0 0;
+}
+
+/* 이미 참여한 기기가 초대 링크를 다시 열었을 때의 안내 한 줄 */
+.group-self-note {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--color-tint-blue);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-text-soft);
+}
+
+/* 실시간 미리보기 (대기실 · 참여자 화면) */
+.live-preview {
+  margin-top: 24px;
+}
+
+.live-preview .group-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.live-preview-empty,
+.live-preview-note {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-text-sub);
+}
+
+.live-preview-empty {
+  padding: 18px 14px;
+  border: 1px dashed var(--color-border);
+  border-radius: 14px;
+  text-align: center;
 }

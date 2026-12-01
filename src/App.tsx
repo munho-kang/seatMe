@@ -53,6 +53,8 @@ function App() {
         <Route path="/group" element={<GroupLobbyPage />} />
         <Route path="/group/preference" element={<GroupPreferencePage />} />
         <Route path="/group/join" element={<GroupJoinPage />} />
+        {/* 초대 링크 (예: /g/ZE215-7QX2) */}
+        <Route path="/g/:link" element={<GroupJoinPage />} />
         <Route path="/group/sent" element={<GroupSentPage />} />
         <Route path="/group/analyzing" element={<GroupAnalyzingPage />} />
         <Route path="/group/result" element={<GroupResultPage />} />
