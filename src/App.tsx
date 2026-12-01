@@ -16,6 +16,13 @@ import SeatMapPage from './pages/SeatMapPage'
 import MyTripsPage from './pages/MyTripsPage'
 import MyPage from './pages/MyPage'
 import SeatProfileEditPage from './pages/SeatProfileEditPage'
+import GroupLobbyPage from './pages/GroupLobbyPage'
+import GroupPreferencePage from './pages/GroupPreferencePage'
+import GroupJoinPage from './pages/GroupJoinPage'
+import GroupSentPage from './pages/GroupSentPage'
+import GroupAnalyzingPage from './pages/GroupAnalyzingPage'
+import GroupResultPage from './pages/GroupResultPage'
+import GroupSeatMapPage from './pages/GroupSeatMapPage'
 import { hasAccountProfile } from './seatProfile'
 
 function App() {
@@ -42,6 +49,14 @@ function App() {
         <Route path="/trips" element={<MyTripsPage />} />
         <Route path="/my" element={<MyPage />} />
         <Route path="/my/profile" element={<SeatProfileEditPage />} />
+        {/* 함께 좌석 찾기 */}
+        <Route path="/group" element={<GroupLobbyPage />} />
+        <Route path="/group/preference" element={<GroupPreferencePage />} />
+        <Route path="/group/join" element={<GroupJoinPage />} />
+        <Route path="/group/sent" element={<GroupSentPage />} />
+        <Route path="/group/analyzing" element={<GroupAnalyzingPage />} />
+        <Route path="/group/result" element={<GroupResultPage />} />
+        <Route path="/group/map" element={<GroupSeatMapPage />} />
       </Routes>
     </BrowserRouter>
   )

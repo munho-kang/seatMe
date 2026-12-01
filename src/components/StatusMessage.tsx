@@ -5,12 +5,13 @@ type StatusMessageProps = {
   icon: string
   title: string
   description: string
+  className?: string
   children: ReactNode
 }
 
-function StatusMessage({ icon, title, description, children }: StatusMessageProps) {
+function StatusMessage({ icon, title, description, className, children }: StatusMessageProps) {
   return (
-    <div className="status-message">
+    <div className={['status-message', className].filter(Boolean).join(' ')}>
       <span className="status-message-badge">
         <img src={icon} alt="" width={40} height={40} />
       </span>
