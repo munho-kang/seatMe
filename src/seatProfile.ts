@@ -98,6 +98,12 @@ export function hasAccountProfile() {
   return accountSaved
 }
 
+// 취향을 한 번이라도 저장했는가 (계정이나 이 기기). 아니면 getSeatProfile()은 사람 취향이 아니라 Figma 기본값이다.
+// 함께 좌석 찾기에 링크로 처음 들어온 사람에게 "내 Seat Profile 적용"을 보여 줄지 정한다
+export function hasSavedSeatProfile() {
+  return accountSaved || deviceProfile() !== null
+}
+
 function deviceProfile() {
   try {
     return localStorage.getItem(STORAGE_KEY)

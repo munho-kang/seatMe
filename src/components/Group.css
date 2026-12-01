@@ -396,9 +396,6 @@
 }
 
 /* 통로: C와 D 사이 */
-.bundle-seat:nth-of-type(5) {
-  margin-left: 18px;
-}
 
 .bundle-seat--picked {
   border-color: var(--color-primary);
@@ -493,4 +490,36 @@
   font-size: 13px;
   font-weight: 700;
   color: var(--color-primary);
+}
+
+/* 통로 자리. 객실 좌석 배열("ABC DEF", "AB CDEF GH")의 빈칸마다 하나 (기종마다 통로 수가 다르다) */
+.bundle-aisle {
+  flex: none;
+  width: 14px;
+}
+
+/* 앞뒤로 나눠 앉는 묶음은 두 줄을 그린다 */
+.bundle-row + .bundle-row {
+  margin-top: 6px;
+}
+
+/* 한 열이 7석 이상인 넓은 기종(A330 등)은 좌석 칸을 줄여 한 줄에 맞춘다 */
+.bundle-row--wide .bundle-seat {
+  width: 24px;
+}
+
+/* 묶음의 좌석 추가금 한 줄 */
+.bundle-fee {
+  margin: 14px 19px 0;
+  font-size: 12px;
+  color: var(--color-text-sub);
+}
+
+/* 그룹을 불러오는 중 · 찾지 못함 */
+.group-status-plain {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 120px;
+  text-align: center;
 }

@@ -10,8 +10,8 @@ import personOffIcon from '../assets/icon-person-off.svg'
 import usersOnIcon from '../assets/icon-users-on.svg'
 import usersOffIcon from '../assets/icon-users-off.svg'
 import { getRouteTitle } from '../flights'
-import type { SeatingMode } from '../group'
-import { describeSeatProfile } from '../seatProfile'
+import { createGroup, type Group, type GroupFlight, type SeatingMode } from '../group'
+import { accountNickname, describeSeatProfile } from '../seatProfile'
 import './TripSettingPage.css'
 
 type ProfileMode = 'default' | 'adjust' | 'reset'
@@ -36,6 +36,11 @@ function TripSettingPage() {
   const [isGroup, setIsGroup] = useState(false)
   const [openSheet, setOpenSheet] = useState<'start' | 'invite'>()
   const [seating, setSeating] = useState<SeatingMode>('side')
+  // 함께 찾기: 대표자 이름 (일행에게 "○○님의 그룹"으로 보인다). 로그인했으면 닉네임을 미리 채운다
+  const [hostName, setHostName] = useState(accountNickname() ?? '')
+  const [group, setGroup] = useState<Group>()
+  const [groupError, setGroupError] = useState<string>()
+  const [isCreating, setIsCreating] = useState(false)
 
   function handleStart() {
     if (!profileMode) return
@@ -47,6 +52,34 @@ function TripSettingPage() {
   function handleSelectGroup() {
     setIsGroup(true)
     setOpenSheet('start')
+  }
+
+  // 목록 화면이 주소에 실어 둔 편으로 그룹을 만든다 (FlightResultsPage.handleSelect). 배치도가 없는 편은 함께 찾기를 할 수 없다
+  async function handleCreateGroup() {
+    const flight = Object.fromEntries(
+      ['from', 'to', 'date', 'flight', 'airline', 'dep', 'arr', 'aircraft', 'aircraftCode', 'seatMap'].map((key) => [
+        key,
+        searchParams.get(key) ?? '',
+      ]),
+    ) as GroupFlight
+    if (!flight.seatMap) {
+      setGroupError('이 항공편은 좌석 배치도가 없어 함께 찾기를 할 수 없어요')
+      return
+    }
+    if (!hostName.trim()) {
+      setGroupError('일행에게 보일 내 이름을 적어 주세요')
+      return
+    }
+    setIsCreating(true)
+    setGroupError(undefined)
+    try {
+      setGroup(await createGroup(flight, hostName.trim(), seating))
+      setOpenSheet('invite')
+    } catch {
+      setGroupError('그룹을 만들지 못했어요. 잠시 후 다시 시도해 주세요')
+    } finally {
+      setIsCreating(false)
+    }
   }
 
   return (
@@ -123,15 +156,32 @@ function TripSettingPage() {
             </ol>
             <h3 className="group-sheet-heading">앉는 방식</h3>
             <SeatingChips value={seating} onChange={setSeating} />
+            <label className="group-name-field">
+              <span className="group-sheet-heading">내 이름</span>
+              <input
+                className="join-input"
+                value={hostName}
+                maxLength={10}
+                placeholder="일행에게 보일 이름"
+                onChange={(event) => setHostName(event.target.value)}
+              />
+            </label>
+            {groupError && <p className="group-error">{groupError}</p>}
           </div>
           <footer className="sheet-footer">
-            <Button onClick={() => setOpenSheet('invite')}>시작하기</Button>
+            <Button onClick={handleCreateGroup} disabled={isCreating}>
+              {isCreating ? '만드는 중…' : '시작하기'}
+            </Button>
           </footer>
         </Sheet>
       )}
 
-      {openSheet === 'invite' && (
-        <InviteSheet onClose={() => setOpenSheet(undefined)} onFirstInput={() => navigate('/group/preference')} />
+      {openSheet === 'invite' && group && (
+        <InviteSheet
+          group={group}
+          onClose={() => navigate(`/group?g=${group.id}`)}
+          onFirstInput={() => navigate(`/group/preference?g=${group.id}`)}
+        />
       )}
     </main>
   )
