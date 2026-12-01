@@ -17,6 +17,17 @@ export type Seat = {
   nearLavatory: Unknowable
   noRecline: Unknowable
   extraLegroom: boolean
+  // 국내선 사전 좌석 요금(원, 항공권 운임과 별도). 0은 무료, null은 모름 (일반석이 아니어도 null)
+  fee: number | null
+  // 요금 구역 이름. 무료이거나 모르면 null
+  feeZone: string | null
+}
+
+// 배치도 창구 주소. 좌석 추가금은 노선 · 출발일에 따라 달라서(에어부산 제주 노선 무료 등) 화면 주소의 from · to · date를 함께 보낸다
+export function seatMapUrl(id: string, searchParams: URLSearchParams) {
+  const query = new URLSearchParams()
+  for (const key of ['from', 'to', 'date']) query.set(key, searchParams.get(key) ?? '')
+  return `/api/seatmaps/${encodeURIComponent(id)}?${query}`
 }
 
 export type SeatMap = {
@@ -29,6 +40,8 @@ export type SeatMap = {
   seats: Seat[]
   // afterRow는 "이 열 바로 뒤", 0은 맨 앞
   facilities: { type: 'lavatory' | 'galley' | 'exit'; afterRow: number; side: 'left' | 'right' | 'center' | 'both' }[]
+  // 좌석 요금의 출처. null이면 이 배치의 좌석 요금을 모른다
+  seatFees: { source: string; checkedOn: string } | null
 }
 
 export const CABIN_NAMES = { first: '일등석', business: '비즈니스석', premium: '프리미엄 이코노미', economy: '일반석' }

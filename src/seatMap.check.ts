@@ -11,7 +11,7 @@ function check(actual: unknown, expected: unknown) {
 const seat: Seat = {
   seat: '28A', row: 28, column: 'A', cabin: 'economy', side: 'left', position: 'window',
   hasWindow: null, overWing: false, exitRow: false, zone: 'front',
-  nearLavatory: true, noRecline: false, extraLegroom: false,
+  nearLavatory: true, noRecline: false, extraLegroom: false, fee: null, feeZone: null,
 }
 
 // 모름(null)은 "창문 없음"이 아니라 모르는 정보로 간다

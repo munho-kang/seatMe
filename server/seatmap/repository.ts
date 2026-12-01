@@ -42,6 +42,11 @@ export class SeatMapRepository {
     }
   }
 
+  /** 펼치기 전 파일 (좌석 요금 규칙을 고를 때 쓴다). */
+  fileById(id: string | null | undefined): SeatMapFile | undefined {
+    return id == null ? undefined : this.#files.find(f => f.id === id)
+  }
+
   findById(id: string | null | undefined): SeatMap | undefined {
     return id == null ? undefined : this.#byId.get(id)
   }

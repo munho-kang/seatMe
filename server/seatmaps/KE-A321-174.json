@@ -111,5 +111,15 @@
       "afterRow": 55,
       "side": "center"
     }
+  ],
+  "seatFees": [
+    {
+      "source": "https://www.koreanair.com/contents/booking/reservation-guide/fares/domestic (국내선 모든 운임 무료 사전 좌석 배정)",
+      "checkedOn": "2026-11-19",
+      "routes": null,
+      "fromDate": null,
+      "toDate": null,
+      "zones": []
+    }
   ]
 }

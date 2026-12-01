@@ -75,5 +75,78 @@
       "afterRow": 60,
       "side": "both"
     }
+  ],
+  "seatFees": [
+    {
+      "source": "https://flyairseoul.com (사전 좌석 구매, 195석 구역 열 범위 · 모바일 색인본)",
+      "checkedOn": "2026-11-19",
+      "routes": null,
+      "fromDate": null,
+      "toDate": null,
+      "zones": [
+        {
+          "zone": "MINT ZONE 앞자리 · 비상구",
+          "price": 12000,
+          "seats": [
+            28,
+            37,
+            48,
+            "49F"
+          ]
+        },
+        {
+          "zone": "MINT ZONE",
+          "price": 7000,
+          "seats": [
+            29,
+            30
+          ]
+        },
+        {
+          "zone": "A구역",
+          "price": 4000,
+          "seats": [
+            31,
+            32,
+            33,
+            34,
+            35,
+            36
+          ]
+        },
+        {
+          "zone": "B구역",
+          "price": 2000,
+          "seats": [
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            "49A",
+            "49B",
+            "49C",
+            "49D",
+            "49E",
+            50,
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60
+          ]
+        }
+      ]
+    }
   ]
 }

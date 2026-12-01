@@ -1,9 +1,10 @@
 import { config, encodeKey, type Env, fetchPublicData, redact } from '../config.ts'
 import { fromCompact, kst } from '../kst.ts'
+import type { Fare } from './fare.ts'
 
 /**
- * 화면에 돌려주는 항공편 한 개 (10칸).
- * 앞 5칸은 국토부 답으로, 뒤 5칸(기종 · 배치도)은 공항공사 답과 좌석 배치도 파일로 채운다.
+ * 화면에 돌려주는 항공편 한 개 (11칸).
+ * 앞 5칸은 국토부 답으로, 다음 5칸(기종 · 배치도)은 공항공사 답과 좌석 배치도 파일로, 마지막 fares는 마이리얼트립 운임으로 채운다.
  */
 export type Flight = {
   airline: string // 항공사 이름 · "제주항공"
@@ -16,6 +17,7 @@ export type Flight = {
   seatMapReady: boolean // 그 항공사 + 기종의 배치도가 하나라도 있으면 true
   seatMaps: string[] // 후보 배치도 id (대표가 맨 앞), 없으면 []
   seatMapConfirmed: boolean // 후보가 정확히 하나로 정해졌으면 true
+  fares: Fare[] // 운임 등급들 (싼 것부터, 발권 수수료 포함 1인 금액). 모르면 [] — 이유는 창구 답의 fareMissing
 }
 
 /** 국토부가 제때 올바른 답을 주지 않았다 (시간 초과 · 오류 · 읽을 수 없는 응답). 창구는 이걸 502로 바꾼다. */
@@ -80,6 +82,7 @@ function toFlight(node: Json): Flight {
     duration: formatDuration((arr - dep) / 60_000),
     // 기종 · 배치도 5칸은 창구에서 채운다 — 비어 있으면 상황 ④ "추천 준비 중"
     aircraft: '', aircraftCode: '', seatMapReady: false, seatMaps: [], seatMapConfirmed: false,
+    fares: [], // 운임은 창구에서 채운다
   }
 }
 

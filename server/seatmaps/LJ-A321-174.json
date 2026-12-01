@@ -101,5 +101,6 @@
       "afterRow": 55,
       "side": "center"
     }
-  ]
+  ],
+  "seatFees": null
 }

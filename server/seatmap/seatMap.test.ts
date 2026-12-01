@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { aircraftName } from '../aircraft/names.ts'
-import { expand, type Seat, type SeatMap, type SeatMapFile } from './seatMap.ts'
+import { applyFees, expand, type Seat, type SeatMap, type SeatMapFile } from './seatMap.ts'
 
 type Json = Record<string, unknown>
 
@@ -182,4 +182,99 @@ test('기종_코드의_화면_이름', () => {
   assert.deepEqual(
     ['B738', 'B38M', 'B739', 'BCS3', 'A21N', 'A333', 'A321', 'A320', 'B772', 'B789'].map(aircraftName),
     ['B737-800', 'B737-8', 'B737-900', 'A220-300', 'A321neo', 'A330-300', 'A321', 'A320', 'B777-200', 'B789'])
+})
+
+// ── 좌석 요금 (seatFees 규칙 → applyFees) ──
+
+/** 좌석 요금 규칙 하나 (JSON 글자). 칸을 바꿔 끼운다. */
+const rule = (zones: string, extra = '') =>
+  `{ "source": "https://example.com", "checkedOn": "2026-11-19", "routes": null, "fromDate": null, "toDate": null, "zones": ${zones}${extra ? ', ' + extra : ''} }`
+const ZONES = '[ { "zone": "앞", "price": 13000, "seats": [7, "28A"] }, { "zone": "뒤", "price": 4000, "seats": [29] } ]'
+/** seatFees를 바꾼 파일로 펼치고 노선 · 날짜에 맞는 요금을 붙인다. */
+function priced(seatFeesJson: string, route: string | null = null, date: string | null = null): SeatMap {
+  const f = base('seatFees', seatFeesJson) as unknown as SeatMapFile
+  return applyFees(f, expand(f), route, date)
+}
+
+test('좌석_요금을_모르면_모든_좌석이_null이다', () => {
+  for (const m of [map(BASE), priced('null')]) {
+    assert.equal(m.seatFees, null)
+    assert.ok(m.seats.every(s => s.fee === null && s.feeZone === null))
+  }
+})
+
+test('좌석_요금은_구역대로_나가고_구역_밖_일반석은_0원이다', () => {
+  const m = priced(`[${rule(ZONES)}]`)
+  assert.deepEqual(m.seatFees, { source: 'https://example.com', checkedOn: '2026-11-19' })
+  assert.deepEqual(['7A', '28A', '28B', '29F', '8C'].map(id => seat(m, id).fee), [13000, 13000, 0, 4000, 0])
+  assert.deepEqual(['7A', '28B', '29F'].map(id => seat(m, id).feeZone), ['앞', null, '뒤'])
+  assert.equal(seat(m, '1A').fee, null) // 비즈니스는 별도 운임이라 모름
+})
+
+test('구역이_비어_있으면_일반석_전_좌석_무료다', () => {
+  const m = priced(`[${rule('[]')}]`)
+  assert.ok(m.seats.filter(s => s.cabin === 'economy').every(s => s.fee === 0))
+})
+
+test('노선이_맞는_규칙만_쓰고_노선을_모르면_노선_규칙은_맞지_않는다', () => {
+  const fees = `[${rule('[]').replace('"routes": null', '"routes": ["GMP-CJU", "CJU-GMP"]')}]`
+  assert.equal(seat(priced(fees, 'GMP-CJU'), '7A').fee, 0)
+  assert.equal(seat(priced(fees, 'CJU-GMP'), '7A').fee, 0)
+  assert.equal(seat(priced(fees, 'GMP-PUS'), '7A').fee, null)
+  assert.equal(seat(priced(fees, null), '7A').fee, null)
+})
+
+test('출발일_범위가_맞는_첫_규칙을_쓴다', () => {
+  const paid = rule(ZONES).replace('"toDate": null', '"toDate": "2026-12-16"')
+  const free = rule('[]').replace('"fromDate": null', '"fromDate": "2026-12-17"')
+  const fees = `[${paid}, ${free}]`
+  assert.equal(seat(priced(fees, 'GMP-CJU', '2026-12-16'), '7A').fee, 13000)
+  assert.equal(seat(priced(fees, 'GMP-CJU', '2026-12-17'), '7A').fee, 0)
+  assert.equal(seat(priced(fees, 'GMP-CJU', null), '7A').fee, null) // 날짜를 모르면 어느 쪽인지 모른다
+})
+
+test('좌석_요금_표기가_틀리면_멈춘다', () => {
+  const zones = (z: string) => base('seatFees', `[${rule(z)}]`)
+  assert.throws(() => map(zones('[ { "zone": "a", "price": 1000, "seats": [7] }, { "zone": "b", "price": 2000, "seats": ["7A"] } ]')), /두 구역/)
+  assert.throws(() => map(zones('[ { "zone": "a", "price": 1000, "seats": ["1A"] } ]')), /일반석이 아닌/)
+  assert.throws(() => map(zones('[ { "zone": "a", "price": 0, "seats": [7] } ]')), /1원 이상/)
+  assert.throws(() => map(zones('[ { "zone": "a", "price": 1000, "seats": [99] } ]')), /가리키는/)
+  assert.throws(() => map(base('seatFees', '[]')), /하나 이상/)
+  assert.throws(() => map(base('seatFees', `[${rule('[]').replace('"routes": null', '"routes": ["GMPCJU"]')}]`)), /routes/)
+  assert.throws(() => map(base('seatFees', `[${rule('[]').replace('"fromDate": null', '"fromDate": "12/17"')}]`)), /fromDate/)
+  assert.throws(() => map(base('seatFees', '[{ "source": "s", "checkedOn": "2026-11-19", "zones": [] }]')), /칸이 틀렸다/)
+})
+
+// ── 실제 파일의 좌석 요금 ──
+
+async function real(id: string, route: string | null, date: string | null) {
+  const { seatMaps } = await import('./repository.ts')
+  return applyFees(seatMaps.fileById(id)!, seatMaps.findById(id)!, route, date)
+}
+
+test('이스타_189석은_공식_열_범위대로_요금이_붙는다', async () => {
+  const m = await real('ZE-B738-189', 'GMP-CJU', '2026-12-10')
+  assert.deepEqual(['1A', '2C', '5F', '6A', '14F', '15A', '16D', '17A', '32F'].map(id => seat(m, id).fee),
+    [13000, 7000, 7000, 6000, 6000, 13000, 13000, 4000, 4000])
+})
+
+test('에어서울_195석은_공식_번호에_13열이_없는_것으로_맞춘다', async () => {
+  // 공식 1 · 10 · 22열 · 23F(MINT, 비상구) = 파일 28 · 37 · 48열 · 49F. 파일의 비상구 표시(37 · 48 · 49F)와 같은 자리다
+  const m = await real('RS-A321-195', 'GMP-CJU', '2026-12-10')
+  assert.deepEqual(['28A', '29A', '31A', '37A', '38A', '48A', '49A', '49F', '60F'].map(id => seat(m, id).fee),
+    [12000, 7000, 4000, 12000, 2000, 12000, 2000, 12000, 2000])
+  assert.ok(m.seats.filter(s => s.exitRow).every(s => s.fee === 12000))
+})
+
+test('에어부산은_제주_노선만_무료이고_김포_부산은_모른다', async () => {
+  assert.equal(seat(await real('BX-A321-HL7210', 'GMP-CJU', '2026-12-10'), '30A').fee, 0)
+  assert.equal(seat(await real('BX-A321-HL7210', 'CJU-PUS', '2026-12-10'), '30A').fee, 0)
+  assert.equal(seat(await real('BX-A321-HL7210', 'GMP-PUS', '2026-12-10'), '30A').fee, null)
+})
+
+test('아시아나는_12월_17일_출발부터_무료이고_그_전은_모른다', async () => {
+  const before = await real('OZ-A321-174', 'GMP-CJU', '2026-12-16')
+  const after = await real('OZ-A321-174', 'GMP-CJU', '2026-12-17')
+  assert.ok(before.seats.every(s => s.fee === null))
+  assert.ok(after.seats.filter(s => s.cabin === 'economy').every(s => s.fee === 0))
 })

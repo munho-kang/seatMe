@@ -1,8 +1,9 @@
 import { findByRoute, type KacItem, nearestRecord, RANGE_DAYS } from '../aircraft/kac.ts'
 import { aircraftName } from '../aircraft/names.ts'
-import { type Env, redact } from '../config.ts'
+import { config, type Env, redact } from '../config.ts'
 import { fromKst, kst } from '../kst.ts'
 import { seatMaps } from '../seatmap/repository.ts'
+import { checkedAtKst, faresOf, findFares } from './fare.ts'
 import { type Flight, searchFlights, UpstreamError } from './molit.ts'
 
 /** 우리 공항 코드 → 국토부 공항 ID (실제 API로 확인한 값). */
@@ -14,23 +15,32 @@ export const MOLIT_AIRPORT_ID = new Map([
 
 /**
  * 화면이 부르는 창구 — GET /api/flights?from=GMP&to=CJU&date=2026-11-13.
- * 요청을 먼저 확인해 틀리면 400, 국토부가 답하지 않으면 502, 아니면 {"flights":[...], "aircraftMissing":"..."}.
- * aircraftMissing은 기종이 빈 편이 있다면 그 이유 (NOT_YET · FAILED · NO_RECORD — 뜻은 flights.test.ts 머리 주석).
+ * 요청을 먼저 확인해 틀리면 400, 국토부가 답하지 않으면 502, 아니면 {"flights":[...], "aircraftMissing", "fareMissing", "faresCheckedAt"}.
+ * aircraftMissing은 기종이 빈 편이 있다면 그 이유 (NOT_YET · FAILED · NO_RECORD), fareMissing은 운임이 빈 편이 있다면 그 이유
+ * (OFF · FAILED · PARTIAL · NO_FARE), faresCheckedAt은 운임을 받은 한국 시각 — 뜻은 flights.test.ts 머리 주석.
  */
 export async function flightsApi(query: URLSearchParams, env: Env, now: number): Promise<Response> {
   const from = param(query, 'from')
   const to = param(query, 'to')
   const day = validDay(from, to, param(query, 'date'), now)
   if (day === null || from === null || to === null) return Response.json({ error: 'INVALID_QUERY' }, { status: 400 })
+  // 운임(마이리얼트립)은 국토부와 동시에 묻는다. findFares는 던지지 않는다. 꺼져 있으면 묻지 않는다 (config.fareEnabled)
+  const fares = config.fareEnabled ? findFares(env, from, to, day, now) : Promise.resolve(null)
   try {
     const flights = notDeparted(
       await searchFlights(env, MOLIT_AIRPORT_ID.get(from) ?? '', MOLIT_AIRPORT_ID.get(to) ?? '', day), day, now)
     // 항공편이 있을 때만 공항공사에 묻고, 편명 + 가장 가까운 출발 시각으로 합친다. 답이 없으면 기종만 빈 채로 나간다.
     const { records, complete } = flights.length === 0
       ? { records: new Map<string, KacItem[]>(), complete: true } : await findByRoute(env, from, to, day)
+    const dayFares = await fares
     return Response.json({
-      flights: flights.map(flight => withSeatMaps(flight, nearestRecord(records.get(flight.flightNumber), flight.departureTime))),
+      flights: flights.map(flight => ({
+        ...withSeatMaps(flight, nearestRecord(records.get(flight.flightNumber), flight.departureTime)),
+        fares: faresOf(dayFares, flight.flightNumber, flight.departureTime),
+      })),
       aircraftMissing: day > kst(now + RANGE_DAYS * 86400_000).slice(0, 10) ? 'NOT_YET' : complete ? 'NO_RECORD' : 'FAILED',
+      fareMissing: !config.fareEnabled ? 'OFF' : dayFares === null ? 'FAILED' : dayFares.complete ? 'NO_FARE' : 'PARTIAL',
+      faresCheckedAt: dayFares === null ? null : checkedAtKst(dayFares),
     })
   } catch (e) {
     if (!(e instanceof UpstreamError)) throw e
