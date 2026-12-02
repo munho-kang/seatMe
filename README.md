@@ -52,13 +52,6 @@ SeatMe는 내 취향을 반영해, 항공편마다 나에게 맞는 좌석 TOP 3
 - **좌석 배치도 40개**: 9개 항공사 · 23가지 기종 조합을 공식 좌석 그림과 하나하나 비교해 직접 제작
 - **배포**: Cloudflare 서울 리전에서 화면과 서버를 함께 실행, 저장은 D1
 
-## 팀
-
-| <img src="https://github.com/munho-kang.png" width="80"> | <img src="https://github.com/uis25.png" width="80"> | <img src="https://github.com/dadusdy14.png" width="80"> |
-|:---:|:---:|:---:|
-| [munho-kang](https://github.com/munho-kang) | [uis25](https://github.com/uis25) | [dadusdy14](https://github.com/dadusdy14) |
-| 역할 | 역할 | 역할 |
-
 ## 개발 환경
 
 화면(React + Vite, `src/`)과 서버(TypeScript, `server/`)가 한 저장소에 있고, Cloudflare Worker 하나로 같이 배포된다.
