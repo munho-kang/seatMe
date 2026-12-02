@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getSeatProfile } from './seatProfile'
+import { getTripProfile } from './seatProfile'
 
 // 서버 GET /api/recommend 응답. 규칙은 server/recommend/api.test.ts 머리 주석이 기준이다.
 // 서버는 숫자와 항목 이름만 준다. 화면 문구는 각 화면이 항목 이름으로 찾아 쓴다
@@ -32,11 +32,11 @@ export type Recommendation = {
 // 항공편을 고를 때 목록 화면이 주소에 실어 둔 값 (FlightResultsPage.handleSelect)
 const FLIGHT_KEYS = ['from', 'to', 'date', 'flight', 'dep', 'arr', 'aircraftCode', 'seatMap']
 
-// 추천 창구 주소. 항공편은 화면 주소에서, 취향은 저장된 Seat Profile에서 가져온다
+// 추천 창구 주소. 항공편은 화면 주소에서, 취향은 이번 여행만 바꾼 값(?trip=)이 있으면 그것, 없으면 저장된 Seat Profile
 function getRecommendUrl(searchParams: URLSearchParams) {
   const query = new URLSearchParams()
   for (const key of FLIGHT_KEYS) query.set(key, searchParams.get(key) ?? '')
-  for (const [key, value] of Object.entries(getSeatProfile())) query.set(key, String(value))
+  for (const [key, value] of Object.entries(getTripProfile(searchParams))) query.set(key, String(value))
   return `/api/recommend?${query}`
 }
 

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import Button from '../components/Button'
 import ScaleSelector from '../components/ScaleSelector'
 import { saveSeatProfile, SEAT_POSITION_OPTIONS, type SeatPosition } from '../seatProfile'
@@ -32,9 +32,14 @@ function ProgressStepper({ step }: { step: number }) {
   )
 }
 
+// ?back=이 있으면 여행 설정의 "처음부터 다시 설정"에서 온 것이다.
+// 소개 없이 1단계부터 묻고, 저장한 뒤 back(좌석 분석)으로 간다
 function OnboardingPage() {
   const navigate = useNavigate()
-  const [step, setStep] = useState(0)
+  const [searchParams] = useSearchParams()
+  const backParam = searchParams.get('back')
+  const back = backParam?.startsWith('/') ? backParam : null
+  const [step, setStep] = useState(back ? 1 : 0)
   const [seatPosition, setSeatPosition] = useState<SeatPosition>()
   const [sensitivity, setSensitivity] = useState<Partial<Record<SensitivityKey, number>>>({})
 
@@ -45,7 +50,7 @@ function OnboardingPage() {
   function handleFinish() {
     const unanswered = { sunlight: 1, quietness: 1, turbulence: 1, quickExit: 1, view: 1 }
     saveSeatProfile({ seatPosition: seatPosition ?? 'any', ...unanswered, ...sensitivity })
-    navigate('/home')
+    navigate(back ?? '/home')
   }
 
   if (step === 0) {
@@ -102,7 +107,7 @@ function OnboardingPage() {
         </div>
 
         <footer className="onboarding-nav">
-          <button type="button" className="text-link onboarding-prev" onClick={() => setStep(0)}>
+          <button type="button" className="text-link onboarding-prev" onClick={() => (back ? navigate(-1) : setStep(0))}>
             이전
           </button>
           <Button size="md" onClick={() => setStep(2)}>

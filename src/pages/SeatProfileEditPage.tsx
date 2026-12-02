@@ -1,9 +1,17 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import Button from '../components/Button'
 import ScaleSelector from '../components/ScaleSelector'
 import TabBar from '../components/TabBar'
-import { getSeatProfile, saveSeatProfile, SEAT_POSITION_OPTIONS, type SeatPosition, type SeatProfile } from '../seatProfile'
+import {
+  getSeatProfile,
+  getTripProfile,
+  saveSeatProfile,
+  SEAT_POSITION_OPTIONS,
+  withTripProfile,
+  type SeatPosition,
+  type SeatProfile,
+} from '../seatProfile'
 import './SeatProfileEditPage.css'
 
 const SCALE_ITEMS: { key: 'sunlight' | 'quietness' | 'turbulence' | 'quickExit' | 'view'; label: string }[] = [
@@ -14,13 +22,29 @@ const SCALE_ITEMS: { key: 'sunlight' | 'quietness' | 'turbulence' | 'quickExit' 
   { key: 'view', label: '전망' },
 ]
 
+// ?mode=trip: 이번 여행만 바꾸기. 저장하지 않고 ?back= 화면 주소에 실어(?trip=) 돌려보낸다.
+// 없으면 마이 > Seat Profile 관리 (저장)
 function SeatProfileEditPage() {
   const navigate = useNavigate()
-  const [profile, setProfile] = useState<SeatProfile>(getSeatProfile)
+  const [searchParams] = useSearchParams()
+  const isTrip = searchParams.get('mode') === 'trip'
+  const back = searchParams.get('back')
+  const nextPath = back?.startsWith('/') ? back : '/my'
+
+  // 이번 여행: 이미 바꾼 값이 돌아갈 주소에 있으면 그 값, 없으면 저장된 취향에서 시작한다
+  function getInitialProfile() {
+    return isTrip ? getTripProfile(new URLSearchParams(nextPath.split('?')[1])) : getSeatProfile()
+  }
+
+  const [profile, setProfile] = useState<SeatProfile>(getInitialProfile)
 
   function handleSave() {
+    if (isTrip) {
+      navigate(withTripProfile(nextPath, profile))
+      return
+    }
     saveSeatProfile(profile)
-    navigate('/my')
+    navigate(nextPath)
   }
 
   return (
@@ -28,12 +52,16 @@ function SeatProfileEditPage() {
       <header>
         <div className="profile-edit-topbar">
           <p className="logo">SeatME</p>
-          <button type="button" className="text-link profile-edit-reset" onClick={() => setProfile(getSeatProfile())}>
+          <button type="button" className="text-link profile-edit-reset" onClick={() => setProfile(getInitialProfile())}>
             초기화
           </button>
         </div>
         <h1 className="screen-title screen-title--section">Seat Profile</h1>
-        <p className="screen-sub">평소 취향은 기본값으로 저장되고, 여행별로 따로 바꿀 수 있어요.</p>
+        <p className="screen-sub">
+          {isTrip
+            ? '이번 여행에만 적용돼요. 저장된 Seat Profile은 바뀌지 않아요.'
+            : '평소 취향은 기본값으로 저장되고, 여행별로 따로 바꿀 수 있어요.'}
+        </p>
       </header>
 
       <label className="profile-edit-side">
@@ -69,7 +97,7 @@ function SeatProfileEditPage() {
       </button>
 
       <footer className="screen-footer">
-        <Button onClick={handleSave}>변경사항 저장</Button>
+        <Button onClick={handleSave}>{isTrip ? '이번 여행에 적용' : '변경사항 저장'}</Button>
       </footer>
 
       <TabBar />
