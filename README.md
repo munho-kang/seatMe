@@ -1,4 +1,18 @@
-# SeatMe — 나에게 맞는 비행기 좌석 추천
+<p align="center">
+  <img src="docs/readme/poster.png" width="420" alt="SeatMe 포스터">
+</p>
+
+# SeatMe ✈️
+
+내 취향에 맞는 비행기 좌석을 골라 주는 서비스 · 2026 멋쟁이사자처럼 제주대 14기 프로젝트
+
+SeatMe는 내 취향을 반영해, 항공편마다 나에게 맞는 좌석 TOP 3를 이유와 함께 골라 줍니다.
+
+<p align="center">
+  <img src="docs/readme/recommend.png" width="240" alt="좌석 추천 화면">
+  &nbsp;&nbsp;
+  <img src="docs/readme/group.png" width="240" alt="함께 좌석 찾기 화면">
+</p>
 
 - 서비스: [https://seatme.bus-relay.workers.dev](https://seatme.bus-relay.workers.dev)
 - 저장소: [https://github.com/munho-kang/seatMe](https://github.com/munho-kang/seatMe)
@@ -28,6 +42,22 @@ SeatMe: 취향 한 번 저장 → 항공편 고르기 → 추천 BEST 3 + 이유
 | 예매 연결                | 노선 · 날짜 · 인원을 채운 항공사 공식 예매 화면을 연다                          | `src/booking.ts`                                             | —                                            |
 | 계정 · 기록              | 네이버 · 이메일 로그인, 최근 검색 · 내 여행                                | `LoginPage.tsx`, `MyTripsPage.tsx`                           | `server/auth/`, `server/history/`            |
 
+
+## 추천 기준
+
+좌석마다 6개 항목을 0\~1점으로 매기고, 사용자가 고른 중요도(1\~5)로 가중 평균해 100점 만점으로 계산합니다.
+
+| 항목 | 높은 점수 |
+|---|---|
+| 햇빛 | 해 위치와 비행 방향으로 볼 때 해가 들지 않는 쪽 |
+| 창밖 풍경 | 날개에 가리지 않는 창가 |
+| 조용함 | 앞쪽, 화장실 · 갤리에서 먼 좌석 |
+| 흔들림 | 날개에 가까운 열 |
+| 빨리 내리기 | 앞쪽 열 |
+| 창가/통로 | 원하는 위치 |
+
+- 항공사가 공개하지 않은 정보는 "나쁨"이 아닌 "모름"으로 표시
+- 출발 · 도착 공항 날씨가 흐림 · 비 · 눈이면 햇빛 부담이 적다고 안내 (점수에는 미반영)
 
 ## 문제 정의와 근거
 
@@ -101,6 +131,16 @@ SeatMe의 차이: **좌석 하나하나**에 대해 **여러 조건 × 내 우�
 | 강다연 | 백엔드     | @dadusdy14  | 한국공항공사 기종 API 연동, 좌석 추가금 표시, 함께 좌석 찾기 화면-서버 연결                                                |
 | 강문호 | 백엔드     | @munho-kang | 서버 전체 (항공편 조회 · 좌석 배치도 · 추천 계산 · 해 방향 · 날씨 · 로그인 · 계정 · 함께 좌석 찾기 서버), 화면-서버 연결, Cloudflare 배포 |
 
+
+## 시스템 구성도
+
+<p align="center">
+  <img src="docs/readme/architecture.png" alt="SeatMe 시스템 구성도">
+</p>
+
+- **항공편 검색**: 시간표는 국토교통부, 기종은 한국공항공사에서 받아 편명으로 합친 뒤 좌석 배치도 연결
+- **좌석 배치도 40개**: 9개 항공사 · 23가지 기종 조합을 공식 좌석 그림과 하나하나 비교해 직접 제작
+- **배포**: Cloudflare 서울 리전에서 화면과 서버를 함께 실행, 저장은 D1
 
 ## 기술 선정 이유
 
