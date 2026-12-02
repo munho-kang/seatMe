@@ -11,16 +11,17 @@ import usersOnIcon from '../assets/icon-users-on.svg'
 import usersOffIcon from '../assets/icon-users-off.svg'
 import { getRouteTitle } from '../flights'
 import { createGroup, type Group, type GroupFlight, type SeatingMode } from '../group'
-import { accountNickname, describeSeatProfile } from '../seatProfile'
+import { accountNickname, describeSeatProfile, getTripProfile, TRIP_PROFILE_PARAM } from '../seatProfile'
 import './TripSettingPage.css'
 
 type ProfileMode = 'default' | 'adjust' | 'reset'
 
-// '평소처럼'의 설명은 저장된 취향 요약이라 그릴 때 만든다
+// '평소처럼'의 설명은 저장된 취향 요약이라 그릴 때 만든다.
+// adjust는 저장하지 않고 이번 여행에만 쓰고(?trip=), reset은 빈 칸에서 다시 골라 평소 취향으로 저장한다
 const PROFILE_OPTIONS: { value: ProfileMode; title: string; description?: string }[] = [
   { value: 'default', title: '평소처럼 그대로 사용' },
   { value: 'adjust', title: '이번 여행만 조금 바꾸기', description: '예: 이번엔 전망이 더 중요해요' },
-  { value: 'reset', title: '처음부터 다시 설정', description: '저장된 프로필은 유지하고 새 설정으로 추천' },
+  { value: 'reset', title: '처음부터 다시 설정', description: '새로 고른 취향을 평소 Seat Profile로 저장해요' },
 ]
 
 const GROUP_STEPS = [
@@ -32,7 +33,9 @@ const GROUP_STEPS = [
 function TripSettingPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const [profileMode, setProfileMode] = useState<ProfileMode>()
+  // 항공편 찾기에서 "이번 여행만 바꾸기"를 하고 왔으면 그 값이 주소에 있다
+  const hasTripProfile = searchParams.has(TRIP_PROFILE_PARAM)
+  const [profileMode, setProfileMode] = useState<ProfileMode | undefined>(hasTripProfile ? 'adjust' : undefined)
   const [isGroup, setIsGroup] = useState(false)
   const [openSheet, setOpenSheet] = useState<'start' | 'invite'>()
   const [seating, setSeating] = useState<SeatingMode>('side')
@@ -46,7 +49,16 @@ function TripSettingPage() {
     if (!profileMode) return
     const params = new URLSearchParams(searchParams)
     params.set('profile', profileMode)
-    navigate(`/recommend/analyzing?${params}`)
+    if (profileMode !== 'adjust') params.delete(TRIP_PROFILE_PARAM)
+    const analyzingPath = `/recommend/analyzing?${params}`
+    if (profileMode === 'default') {
+      navigate(analyzingPath)
+      return
+    }
+    // 취향을 고르는 화면을 거쳐 분석으로 간다 (그 화면이 back으로 돌려보낸다).
+    // 이번 여행만: Seat Profile 화면(저장 안 함) / 처음부터: 온보딩 질문(저장)
+    const back = new URLSearchParams({ back: analyzingPath })
+    navigate(profileMode === 'adjust' ? `/my/profile?mode=trip&${back}` : `/onboarding?${back}`)
   }
 
   function handleSelectGroup() {
@@ -121,7 +133,11 @@ function TripSettingPage() {
             onSelect={() => setProfileMode(option.value)}
           >
             <span className="trip-option-title">{option.title}</span>
-            <span className="trip-option-desc">{option.description ?? describeSeatProfile()}</span>
+            <span className="trip-option-desc">
+              {option.value === 'adjust' && hasTripProfile
+                ? describeSeatProfile(getTripProfile(searchParams))
+                : (option.description ?? describeSeatProfile())}
+            </span>
           </SelectableCard>
         ))}
       </div>

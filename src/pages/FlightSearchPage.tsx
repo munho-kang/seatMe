@@ -8,7 +8,7 @@ import CalendarSheet from '../components/CalendarSheet'
 import PassengerSheet from '../components/PassengerSheet'
 import TabBar from '../components/TabBar'
 import { AIRPORT_NAMES, formatPassengers, type AirportCode, type Passengers } from '../flights'
-import { describeSeatProfile } from '../seatProfile'
+import { describeSeatProfile, getTripProfile, TRIP_PROFILE_PARAM } from '../seatProfile'
 import { addSearch, getSearchHistory, kstToday, recentRoutes, searchPrefill } from '../searchHistory'
 import './FlightSearchPage.css'
 
@@ -66,6 +66,7 @@ function FlightSearchPage() {
   const navigate = useNavigate()
   const [urlParams] = useSearchParams()
   const [prefill] = useState(() => searchPrefill(urlParams, kstToday()))
+  const tripProfileText = urlParams.get(TRIP_PROFILE_PARAM)
   // 날짜가 지나서 비웠어도 왕복 · 편도는 주소 기준
   const [tripType, setTripType] = useState<TripType | undefined>(() =>
     urlParams.get('returnDate') ? 'round-trip' : urlParams.get('date') ? 'one-way' : undefined,
@@ -83,6 +84,18 @@ function FlightSearchPage() {
   const dateLabel =
     startDate && (endDate ? `${formatFieldDate(startDate)} - ${formatFieldDate(endDate)}` : formatFieldDate(startDate))
 
+  // 이번 여행만 바꾸기: 지금 입력한 검색 조건을 주소에 담아 두고 취향 화면에 다녀온다 (돌아오면 searchPrefill이 다시 채운다)
+  function handleChangeTripProfile() {
+    const back = new URLSearchParams()
+    if (from) back.set('from', from)
+    if (to) back.set('to', to)
+    if (startDate) back.set('date', startDate)
+    if (endDate) back.set('returnDate', endDate)
+    if (passengers) back.set('passengers', formatPassengers(passengers))
+    if (tripProfileText !== null) back.set(TRIP_PROFILE_PARAM, tripProfileText)
+    navigate(`/my/profile?${new URLSearchParams({ mode: 'trip', back: `/flight?${back}` })}`)
+  }
+
   function handleTripTypeChange(value: TripType) {
     if (value === tripType) return
     setTripType(value)
@@ -97,6 +110,7 @@ function FlightSearchPage() {
     }
     const params = new URLSearchParams({ from, to, date: startDate, passengers: formatPassengers(passengers) })
     if (endDate) params.set('returnDate', endDate)
+    if (tripProfileText !== null) params.set(TRIP_PROFILE_PARAM, tripProfileText)
     addSearch({ from, to, date: startDate, ...(endDate && { returnDate: endDate }), passengers })
     navigate(`/flight/results?${params}`)
   }
@@ -177,9 +191,9 @@ function FlightSearchPage() {
       )}
 
       <section className="summary-card info-card--blue search-profile">
-        <h2 className="summary-card-title">내 Seat Profile 자동 적용</h2>
-        <p className="summary-card-text">{describeSeatProfile()}</p>
-        <button type="button" className="text-link summary-card-link">
+        <h2 className="summary-card-title">{tripProfileText === null ? '내 Seat Profile 자동 적용' : '이번 여행만 바꾼 취향 적용'}</h2>
+        <p className="summary-card-text">{describeSeatProfile(getTripProfile(urlParams))}</p>
+        <button type="button" className="text-link summary-card-link" onClick={handleChangeTripProfile}>
           이번 여행만 바꾸기
         </button>
       </section>

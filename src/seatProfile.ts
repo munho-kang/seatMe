@@ -163,6 +163,21 @@ export function describeSeatProfile({ seatPosition, sunlight, quietness, turbule
   return `${SEAT_POSITION_SHORT[seatPosition]} · 햇빛 ${sunlight} · 조용함 ${quietness} · 흔들림 ${turbulence}`
 }
 
+// "이번 여행만 바꾸기"로 고친 취향. 저장하지 않고 화면 주소(?trip=)에만 실어 다음 화면으로 넘긴다
+// (항공편 검색 → 목록 → 여행 설정 → 추천 화면들이 주소를 그대로 이어 받는다). 없으면 저장된 Seat Profile이다
+export const TRIP_PROFILE_PARAM = 'trip'
+
+export function getTripProfile(searchParams: URLSearchParams) {
+  const text = searchParams.get(TRIP_PROFILE_PARAM)
+  return text === null ? getSeatProfile() : parseSeatProfile(text)
+}
+
+export function withTripProfile(path: string, profile: SeatProfile) {
+  const url = new URL(path, window.location.origin)
+  url.searchParams.set(TRIP_PROFILE_PARAM, JSON.stringify(profile))
+  return `${url.pathname}${url.search}`
+}
+
 export function saveSeatProfile(profile: SeatProfile) {
   seatProfile = profile
   if (loggedIn) {
