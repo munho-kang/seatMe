@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
+import BackButton from '../components/BackButton'
 import Button from '../components/Button'
 import { GroupBand, GroupStatus } from '../components/Group'
 import ScaleSelector from '../components/ScaleSelector'
@@ -92,7 +93,10 @@ function PreferenceForm({ group, targetId, targetName }: { group: Group; targetI
     <main className="screen screen--tab-bar">
       <GroupBand hostName={group.hostName} count={group.members.length} />
       <header className="group-header">
-        <p className="logo">SeatME</p>
+        <p className="logo">
+          <BackButton />
+          SeatME
+        </p>
         <h1 className="group-title">{describeFlight(group.flight).route}</h1>
         <p className="group-sub">
           {!isSelf

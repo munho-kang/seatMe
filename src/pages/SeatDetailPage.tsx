@@ -1,5 +1,6 @@
 import { useNavigate, useSearchParams } from 'react-router'
 import { getBookingGuide, getBookingLink, parsePassengers } from '../booking'
+import BackButton from '../components/BackButton'
 import Button from '../components/Button'
 import RecommendStatus from '../components/RecommendStatus'
 import { seatFeeLine } from '../fare'
@@ -84,7 +85,10 @@ function SeatDetailPage() {
     return (
       <main className="screen screen--tab-bar">
         <header className="screen-header">
-          <p className="logo">SeatME</p>
+          <p className="logo">
+            <BackButton />
+            SeatME
+          </p>
         </header>
         <RecommendStatus isFailed={recommendation === null} />
         <TabBar />
@@ -109,7 +113,10 @@ function SeatDetailPage() {
   return (
     <main className="screen screen--tab-bar">
       <header className="screen-header screen-header--caption seat-detail-header">
-        <p className="logo">SeatME</p>
+        <p className="logo">
+          <BackButton />
+          SeatME
+        </p>
         <p className="seat-detail-score">{detail.score}점</p>
         <h1 className="screen-title screen-title--route">
           {leg && `${leg} `}

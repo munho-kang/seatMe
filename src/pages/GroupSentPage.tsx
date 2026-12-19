@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
+import BackButton from '../components/BackButton'
 import Button from '../components/Button'
 import { GroupBand, GroupStatus, LivePreview, MemberRow } from '../components/Group'
 import TabBar from '../components/TabBar'
@@ -35,7 +36,10 @@ function GroupSentPage() {
     <main className="screen screen--tab-bar">
       <GroupBand hostName={group.hostName} count={members.length} />
       <header className="group-header">
-        <p className="logo">SeatME</p>
+        <p className="logo">
+          <BackButton />
+          SeatME
+        </p>
         <h1 className="group-title">{prefs ? '선호를 보냈어요' : '선호를 입력해 주세요'}</h1>
         <p className="group-sub">
           {group.closed ? '대표자가 결과를 확정했어요. 예매는 대표자가 진행해요' : '다른 사람이 입력할 때마다 함께 앉을 자리가 바로 바뀌어요'}

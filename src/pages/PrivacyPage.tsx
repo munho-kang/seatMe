@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router'
+import BackButton from '../components/BackButton'
 import './PrivacyPage.css'
 
 // 개인정보 처리방침 (개인정보 보호법 제30조). 서버가 실제로 보관하는 것이 바뀌면 여기도 고친다 (server/auth/email.ts 머리 주석)
@@ -12,7 +13,10 @@ function PrivacyPage() {
   return (
     <main className="screen privacy">
       <header>
-        <p className="logo">SeatME</p>
+        <p className="logo">
+          <BackButton fallback={'/'} />
+          SeatME
+        </p>
         <h1 className="screen-title">개인정보 처리방침</h1>
       </header>
 

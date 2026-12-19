@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
+import BackButton from '../components/BackButton'
 import Button from '../components/Button'
 import { InviteSheet, SeatingChips } from '../components/Group'
 import SelectableCard from '../components/SelectableCard'
@@ -97,7 +98,10 @@ function TripSettingPage() {
   return (
     <main className="screen screen--tab-bar">
       <header className="screen-header screen-header--route trip-header">
-        <p className="logo">SeatME</p>
+        <p className="logo">
+          <BackButton />
+          SeatME
+        </p>
         <h1 className="screen-title screen-title--route">{getRouteTitle(searchParams)}</h1>
       </header>
 

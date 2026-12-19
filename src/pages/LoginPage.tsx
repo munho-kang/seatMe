@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
+import BackButton from '../components/BackButton'
 import Button from '../components/Button'
 import kakaoIcon from '../assets/social-kakao.png'
 import appleIcon from '../assets/social-apple.png'
@@ -37,7 +38,10 @@ function LoginPage() {
   return (
     <main className="screen">
       <header className="screen-header">
-        <p className="logo">SeatME</p>
+        <p className="logo">
+          <BackButton fallback={'/'} />
+          SeatME
+        </p>
         <h1 className="screen-title">로그인</h1>
       </header>
 

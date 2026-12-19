@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
+import BackButton from '../components/BackButton'
 import Button from '../components/Button'
 import ScaleSelector from '../components/ScaleSelector'
 import TabBar from '../components/TabBar'
@@ -51,7 +52,10 @@ function SeatProfileEditPage() {
     <main className="screen screen--tab-bar">
       <header>
         <div className="profile-edit-topbar">
-          <p className="logo">SeatME</p>
+          <p className="logo">
+            <BackButton />
+            SeatME
+          </p>
           <button type="button" className="text-link profile-edit-reset" onClick={() => setProfile(getInitialProfile())}>
             초기화
           </button>

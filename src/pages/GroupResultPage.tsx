@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
+import BackButton from '../components/BackButton'
 import Button from '../components/Button'
 import { BookingSheet, BundleCard, GroupStatus, SeatingSheet } from '../components/Group'
 import StatusMessage from '../components/StatusMessage'
@@ -43,7 +44,10 @@ function GroupResultPage() {
   if (!group.analysis && state === null) {
     return (
       <main className="screen screen--tab-bar">
-        <p className="logo">SeatME</p>
+        <p className="logo">
+          <BackButton />
+          SeatME
+        </p>
         <StatusMessage
           className="group-status"
           icon={seatsIcon}
@@ -61,7 +65,10 @@ function GroupResultPage() {
     const isEmpty = state === 'empty'
     return (
       <main className="screen screen--tab-bar">
-        <p className="logo">SeatME</p>
+        <p className="logo">
+          <BackButton />
+          SeatME
+        </p>
         <StatusMessage
           className="group-status"
           icon={isEmpty ? seatsIcon : alertIcon}
@@ -94,7 +101,10 @@ function GroupResultPage() {
   return (
     <main className="screen screen--tab-bar">
       <header className="group-header">
-        <p className="logo">SeatME</p>
+        <p className="logo">
+          <BackButton />
+          SeatME
+        </p>
         <h1 className="group-title">함께 앉을 자리 BEST {bundles.length}</h1>
         <div className="result-caption">
           <p className="group-sub">
