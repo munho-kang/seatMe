@@ -85,16 +85,21 @@ function FlightSearchPage() {
   const dateLabel =
     startDate && (endDate ? `${formatFieldDate(startDate)} - ${formatFieldDate(endDate)}` : formatFieldDate(startDate))
 
-  // 이번 여행만 바꾸기: 지금 입력한 검색 조건을 주소에 담아 두고 취향 화면에 다녀온다 (돌아오면 searchPrefill이 다시 채운다)
+  // 지금 입력한 검색 조건. 이 화면 주소에 담아 두면 다시 열었을 때 searchPrefill이 채운다
+  function conditionParams() {
+    const params = new URLSearchParams()
+    if (from) params.set('from', from)
+    if (to) params.set('to', to)
+    if (startDate) params.set('date', startDate)
+    if (endDate) params.set('returnDate', endDate)
+    if (passengers) params.set('passengers', formatPassengers(passengers))
+    if (tripProfileText !== null) params.set(TRIP_PROFILE_PARAM, tripProfileText)
+    return params
+  }
+
+  // 이번 여행만 바꾸기: 검색 조건을 주소에 담아 두고 취향 화면에 다녀온다
   function handleChangeTripProfile() {
-    const back = new URLSearchParams()
-    if (from) back.set('from', from)
-    if (to) back.set('to', to)
-    if (startDate) back.set('date', startDate)
-    if (endDate) back.set('returnDate', endDate)
-    if (passengers) back.set('passengers', formatPassengers(passengers))
-    if (tripProfileText !== null) back.set(TRIP_PROFILE_PARAM, tripProfileText)
-    navigate(`/my/profile?${new URLSearchParams({ mode: 'trip', back: `/flight?${back}` })}`)
+    navigate(`/my/profile?${new URLSearchParams({ mode: 'trip', back: `/flight?${conditionParams()}` })}`)
   }
 
   function handleTripTypeChange(value: TripType) {
@@ -109,10 +114,10 @@ function FlightSearchPage() {
       setIsSubmitted(true)
       return
     }
-    const params = new URLSearchParams({ from, to, date: startDate, passengers: formatPassengers(passengers) })
-    if (endDate) params.set('returnDate', endDate)
-    if (tripProfileText !== null) params.set(TRIP_PROFILE_PARAM, tripProfileText)
+    const params = conditionParams()
     addSearch({ from, to, date: startDate, ...(endDate && { returnDate: endDate }), passengers })
+    // 결과 화면에서 뒤로 오면 조건이 채워져 있도록, 지금 화면 주소부터 조건으로 바꿔 둔다
+    navigate(`/flight?${params}`, { replace: true })
     navigate(`/flight/results?${params}`)
   }
 

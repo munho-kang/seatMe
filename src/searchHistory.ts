@@ -12,6 +12,12 @@ export function kstToday(now = Date.now()) {
   return new Date(now + 9 * 3600_000).toISOString().slice(0, 10)
 }
 
+// 공항공사 기종은 오늘 ~ 7일 뒤까지만 나와, 그 뒤 날은 모든 편이 "추천 준비 중"이다 (server/aircraft/kac.ts RANGE_DAYS와 같은 값)
+export const READY_DAYS = 7
+
+// 좌석 추천을 받을 수 있는 마지막 날 (오늘 + 7일)
+export const lastReadyDay = (now = Date.now()) => kstToday(now + READY_DAYS * 86400_000)
+
 // 저장해 둔 글자를 기록으로 바꾼다. 비었거나 망가졌으면 빈 기록, 틀린 기록은 버린다
 export function parseHistory(text: string | null): History {
   try {
