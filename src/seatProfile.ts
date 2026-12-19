@@ -163,6 +163,11 @@ export function describeSeatProfile({ seatPosition, sunlight, quietness, turbule
   return `${SEAT_POSITION_SHORT[seatPosition]} · 햇빛 ${sunlight} · 조용함 ${quietness} · 흔들림 ${turbulence}`
 }
 
+// 저장한 적이 없을 때 기본값 대신 보여 주는 말 (기본값이 그 사람 취향처럼 보이지 않게)
+export const PROFILE_UNSET = '아직 취향을 정하지 않았어요'
+// 요약 속 숫자가 무슨 뜻인지 ("햇빛 5"는 햇빛을 좋아한다는 게 아니라 많이 신경 쓰인다는 뜻)
+export const SCALE_ENDS = '1 신경 안 씀 ↔ 5 매우 중요'
+
 // "이번 여행만 바꾸기"로 고친 취향. 저장하지 않고 화면 주소(?trip=)에만 실어 다음 화면으로 넘긴다
 // (항공편 검색 → 목록 → 여행 설정 → 추천 화면들이 주소를 그대로 이어 받는다). 없으면 저장된 Seat Profile이다
 export const TRIP_PROFILE_PARAM = 'trip'

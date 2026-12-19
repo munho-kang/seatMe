@@ -5,7 +5,7 @@ import { AIRPORT_NAMES, formatPassengers } from '../flights'
 import { frequentTrip, frequentTripUrl, getSearchHistory, kstToday, removeSearch, splitTrips, TIME_BAND_LABEL, tripParams } from '../searchHistory'
 import type { SearchRecord } from '../../server/history/rules'
 import TabBar from '../components/TabBar'
-import { describeSeatProfile } from '../seatProfile'
+import { accountNickname, describeSeatProfile, hasSavedSeatProfile, PROFILE_UNSET, SCALE_ENDS } from '../seatProfile'
 import './HomePage.css'
 
 const md = (date: string) => `${+date.slice(5, 7)}/${+date.slice(8)}`
@@ -31,7 +31,7 @@ function HomePage() {
     <main className="screen screen--tab-bar">
       <header className="screen-header screen-header--compact">
         <p className="logo">SeatME</p>
-        <h1 className="screen-title">안녕하세요, 시트밍님</h1>
+        <h1 className="screen-title">{accountNickname() ? `안녕하세요, ${accountNickname()}님` : '안녕하세요'}</h1>
       </header>
 
       <div className="home-cards">
@@ -45,10 +45,22 @@ function HomePage() {
 
         <section className="summary-card info-card--green">
           <h2 className="summary-card-title">내 Seat Profile</h2>
-          <p className="summary-card-text">{describeSeatProfile()}</p>
-          <button type="button" className="text-link summary-card-link">
-            프로필 수정
-          </button>
+          {hasSavedSeatProfile() ? (
+            <>
+              <p className="summary-card-text">{describeSeatProfile()}</p>
+              <p className="summary-card-note">{SCALE_ENDS}</p>
+              <Link to="/my/profile?back=/home" className="text-link summary-card-link">
+                프로필 수정
+              </Link>
+            </>
+          ) : (
+            <>
+              <p className="summary-card-text">{PROFILE_UNSET}</p>
+              <Link to="/onboarding?back=/home" className="text-link summary-card-link">
+                30초 설정 &gt;
+              </Link>
+            </>
+          )}
         </section>
 
         {recent && (

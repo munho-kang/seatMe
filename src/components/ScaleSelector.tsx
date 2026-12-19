@@ -10,19 +10,25 @@ type ScaleSelectorProps = {
 
 function ScaleSelector({ label, value, onChange }: ScaleSelectorProps) {
   return (
-    <div className="scale-selector" role="radiogroup" aria-label={label}>
-      {SCALE_VALUES.map((scale) => (
-        <button
-          key={scale}
-          type="button"
-          role="radio"
-          aria-checked={value === scale}
-          className={`scale-chip${value === scale ? ' scale-chip--selected' : ''}`}
-          onClick={() => onChange(scale)}
-        >
-          {scale}
-        </button>
-      ))}
+    <div>
+      <div className="scale-selector" role="radiogroup" aria-label={`${label} (1 신경 안 씀 ~ 5 매우 중요)`}>
+        {SCALE_VALUES.map((scale) => (
+          <button
+            key={scale}
+            type="button"
+            role="radio"
+            aria-checked={value === scale}
+            className={`scale-chip${value === scale ? ' scale-chip--selected' : ''}`}
+            onClick={() => onChange(scale)}
+          >
+            {scale}
+          </button>
+        ))}
+      </div>
+      <p className="scale-ends" aria-hidden="true">
+        <span>신경 안 씀</span>
+        <span>매우 중요</span>
+      </p>
     </div>
   )
 }

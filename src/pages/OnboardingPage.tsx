@@ -124,7 +124,6 @@ function OnboardingPage() {
         <header className="screen-header">
           <ProgressStepper step={2} />
           <h1 className="screen-title">이런 불편은 얼마나 신경 써요?</h1>
-          <p className="screen-desc">1 전혀 신경 안 씀 - 5 매우 중요</p>
         </header>
 
         <div className="onboarding-cards onboarding-cards--scale">
