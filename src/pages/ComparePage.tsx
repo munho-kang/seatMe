@@ -3,7 +3,10 @@ import BackButton from '../components/BackButton'
 import Button from '../components/Button'
 import RecommendStatus from '../components/RecommendStatus'
 import TabBar from '../components/TabBar'
+import { seatFeeShort } from '../fare'
 import { useRecommendation, type RecommendedSeat, type ScoreItem } from '../recommend'
+import { seatMapUrl, seatSpot, type SeatMap } from '../seatMap'
+import { useJson } from '../useJson'
 import './ComparePage.css'
 
 // 비교표에 보여 줄 항목 (Figma 2014:946의 줄 순서)
@@ -35,27 +38,47 @@ function getLevel(seat: RecommendedSeat, item: ScoreItem) {
   return score >= 0.8 ? '매우 좋음' : score >= 0.7 ? '좋음' : '보통'
 }
 
-// 1위 좌석 칸은 값이 좋을 때만 강조한다 (Figma: "보통"인 줄과 아쉬운 점은 강조하지 않는다)
-function getCompareRows(seats: RecommendedSeat[]) {
-  return [
+// 1위 좌석 칸은 값이 좋을 때만 강조한다 (Figma: "보통"인 줄과 아쉬운 점은 강조하지 않는다).
+// 좌석끼리 다른 점(자리 · 줄 · 추가금)은 배치도에서 읽는다. 불러오는 중(undefined)이면 칸을 비워 두고, 못 받으면(null) 그 줄들을 뺀다.
+// 세 칸이 모두 "정보 없음"인 줄은 비교할 것이 없어 표에서 빼고 unknown으로 돌려준다 (표 아래에 한 줄로 알린다)
+function getCompareRows(seats: RecommendedSeat[], seatMap: SeatMap | null | undefined) {
+  const spots = seats.map((seat) => (seatMap ? seatSpot(seatMap, seat.seat) : undefined))
+  const scoreRows = SCORE_ROWS.map(({ label, item }) => {
+    const values = seats.map((seat) => getLevel(seat, item))
+    return { label, values, isFirstHighlighted: values[0] === '매우 좋음' || values[0] === '좋음' }
+  })
+  const isUnknown = (row: { values: string[] }) => row.values.every((value) => value === '정보 없음')
+  const rows = [
     { label: '좌석', values: seats.map((seat) => seat.seat), isFirstHighlighted: true },
     { label: '적합도', values: seats.map((seat) => `${seat.score}점`), isFirstHighlighted: true },
-    ...SCORE_ROWS.map(({ label, item }) => {
-      const values = seats.map((seat) => getLevel(seat, item))
-      return { label, values, isFirstHighlighted: values[0] === '매우 좋음' || values[0] === '좋음' }
-    }),
+    ...(seatMap === null
+      ? []
+      : [
+          { label: '자리', values: spots.map((spot) => spot?.side ?? ''), isFirstHighlighted: false },
+          { label: '앞에서', values: spots.map((spot) => (spot ? `${spot.nth}번째 줄` : '')), isFirstHighlighted: false },
+          {
+            label: '좌석 요금',
+            values: spots.map((spot) => (spot ? (seatFeeShort(spot.seat) ?? '항공사 확인') : '')),
+            isFirstHighlighted: false,
+          },
+        ]),
+    ...scoreRows.filter((row) => !isUnknown(row)),
     {
       label: '아쉬운 점',
       values: seats.map((seat) => (seat.tradeoff ? TRADEOFF_LABELS[seat.tradeoff] : '없음')),
       isFirstHighlighted: false,
     },
   ]
+  return { rows, unknown: scoreRows.filter(isUnknown).map((row) => row.label) }
 }
 
 function ComparePage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const recommendation = useRecommendation(searchParams)
+  const seatMapId = recommendation?.seatMapId
+  const { data: seatMap } = useJson<SeatMap>(seatMapId ? seatMapUrl(seatMapId, searchParams) : null)
+  const compare = recommendation && getCompareRows(recommendation.seats, seatMap)
 
   return (
     <main className="screen screen--tab-bar">
@@ -68,21 +91,28 @@ function ComparePage() {
         <p className="screen-caption">내가 중요하게 본 조건만 먼저 보여줘요</p>
       </header>
 
-      {recommendation ? (
-        <table className="compare-table">
-          <tbody>
-            {getCompareRows(recommendation.seats).map((row) => (
-              <tr key={row.label}>
-                <th scope="row">{row.label}</th>
-                {row.values.map((value, index) => (
-                  <td key={index} className={index === 0 && row.isFirstHighlighted ? 'compare-highlight' : undefined}>
-                    {value}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {compare ? (
+        <>
+          <table className="compare-table">
+            <tbody>
+              {compare.rows.map((row) => (
+                <tr key={row.label}>
+                  <th scope="row">{row.label}</th>
+                  {row.values.map((value, index) => (
+                    <td key={index} className={index === 0 && row.isFirstHighlighted ? 'compare-highlight' : undefined}>
+                      {value}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {compare.unknown.length > 0 && (
+            <p className="screen-caption compare-note">
+              {compare.unknown.join(' · ')}은 항공사가 알려 주지 않은 정보라 비교에서 뺐어요
+            </p>
+          )}
+        </>
       ) : (
         <RecommendStatus isFailed={recommendation === null} />
       )}
@@ -92,7 +122,7 @@ function ComparePage() {
           추천목록
         </Link>
         <Button size="md" className="compare-map-button" onClick={() => navigate(`/recommend/map?${searchParams}`)}>
-          좌석맵에서 보기
+          좌석맵에서 확인
         </Button>
       </footer>
 

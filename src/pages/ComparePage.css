@@ -34,6 +34,10 @@
   color: var(--color-primary);
 }
 
+.compare-note {
+  margin-top: 10px;
+}
+
 .compare-nav {
   display: flex;
   align-items: center;

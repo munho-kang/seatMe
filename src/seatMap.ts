@@ -48,6 +48,19 @@ export const CABIN_NAMES = { first: '일등석', business: '비즈니스석', pr
 
 const POSITION_NAMES = { window: '창가', middle: '가운데', aisle: '통로' }
 
+const SIDE_NAMES = { left: '왼쪽', right: '오른쪽', center: '가운데 구역' }
+
+// 좌석끼리 서로 다른 점: 어느 쪽 자리인지, 앞에서 몇 번째 줄인지. 추천 카드 · 비교표가 쓴다.
+// 열 번호는 건너뛸 수 있어서(대한항공 일반석은 28열부터) 번호가 아니라 실제 줄 순서로 센다. 배치도에 없는 좌석이면 undefined
+export function seatSpot(seatMap: SeatMap, seatName: string) {
+  const seat = seatMap.seats.find((item) => item.seat === seatName)
+  if (!seat) return undefined
+  const rows = [...new Set(seatMap.seats.map((item) => item.row))].sort((a, b) => a - b)
+  // 가운데 구역의 가운데 좌석은 "가운데 구역 가운데" 대신 "안쪽"이라고 적는다
+  const position = seat.side === 'center' && seat.position === 'middle' ? '안쪽' : POSITION_NAMES[seat.position]
+  return { seat, side: `${SIDE_NAMES[seat.side]} ${position}`, nth: rows.indexOf(seat.row) + 1 }
+}
+
 // 좌석 하나를 "아는 사실"과 "모르는 정보"로 나눈다. 모름(null)이 "아니다"로 읽히지 않게 따로 모은다
 export function describeSeat(seat: Seat) {
   const facts = [CABIN_NAMES[seat.cabin], POSITION_NAMES[seat.position]]

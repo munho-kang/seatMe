@@ -7,6 +7,11 @@ export function won(amount: number) {
   return `${amount.toLocaleString('ko-KR')}원`
 }
 
+// 추가금만 짧게 (추천 카드 · 비교표). 모르면 null
+export function seatFeeShort(seat: Pick<Seat, 'fee'>) {
+  return seat.fee === null ? null : seat.fee === 0 ? '무료' : `+${won(seat.fee)}`
+}
+
 // 좌석 하나의 추가금 문구
 export function seatFeeLine(seat: Pick<Seat, 'fee' | 'feeZone' | 'cabin'>) {
   if (seat.cabin !== 'economy') return '별도 운임 좌석이에요'
