@@ -20,3 +20,12 @@
   background: var(--color-primary);
   color: #ffffff;
 }
+
+/* 양 끝 칸 아래에 1 · 5가 무슨 뜻인지 적는다 */
+.scale-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--color-text-sub);
+}

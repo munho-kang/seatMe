@@ -9,7 +9,7 @@ import CalendarSheet from '../components/CalendarSheet'
 import PassengerSheet from '../components/PassengerSheet'
 import TabBar from '../components/TabBar'
 import { AIRPORT_NAMES, formatPassengers, type AirportCode, type Passengers } from '../flights'
-import { describeSeatProfile, getTripProfile, TRIP_PROFILE_PARAM } from '../seatProfile'
+import { describeSeatProfile, getTripProfile, hasSavedSeatProfile, PROFILE_UNSET, SCALE_ENDS, TRIP_PROFILE_PARAM } from '../seatProfile'
 import { addSearch, getSearchHistory, kstToday, recentRoutes, searchPrefill } from '../searchHistory'
 import './FlightSearchPage.css'
 
@@ -199,13 +199,28 @@ function FlightSearchPage() {
         </>
       )}
 
-      <section className="summary-card info-card--blue search-profile">
-        <h2 className="summary-card-title">{tripProfileText === null ? '내 Seat Profile 자동 적용' : '이번 여행만 바꾼 취향 적용'}</h2>
-        <p className="summary-card-text">{describeSeatProfile(getTripProfile(urlParams))}</p>
-        <button type="button" className="text-link summary-card-link" onClick={handleChangeTripProfile}>
-          이번 여행만 바꾸기
-        </button>
-      </section>
+      {tripProfileText === null && !hasSavedSeatProfile() ? (
+        <section className="summary-card info-card--blue search-profile">
+          <h2 className="summary-card-title">{PROFILE_UNSET}</h2>
+          <p className="summary-card-text">정하지 않으면 기본값으로 추천해요</p>
+          <button
+            type="button"
+            className="text-link summary-card-link"
+            onClick={() => navigate(`/onboarding?${new URLSearchParams({ back: `/flight?${conditionParams()}` })}`)}
+          >
+            30초 설정 &gt;
+          </button>
+        </section>
+      ) : (
+        <section className="summary-card info-card--blue search-profile">
+          <h2 className="summary-card-title">{tripProfileText === null ? '내 Seat Profile 자동 적용' : '이번 여행만 바꾼 취향 적용'}</h2>
+          <p className="summary-card-text">{describeSeatProfile(getTripProfile(urlParams))}</p>
+          <p className="summary-card-note">{SCALE_ENDS}</p>
+          <button type="button" className="text-link summary-card-link" onClick={handleChangeTripProfile}>
+            이번 여행만 바꾸기
+          </button>
+        </section>
+      )}
 
       <footer className="screen-footer search-footer">
         <Button onClick={handleSearch}>항공편 검색</Button>

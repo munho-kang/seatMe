@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import Button from '../components/Button'
 import TabBar from '../components/TabBar'
 import { flushSearchHistory, forgetAccountHistory } from '../searchHistory'
-import { accountNickname, forgetAccountProfile, getSeatProfile, isLoggedIn, SEAT_POSITION_SHORT } from '../seatProfile'
+import { accountNickname, forgetAccountProfile, getSeatProfile, hasSavedSeatProfile, isLoggedIn, SEAT_POSITION_SHORT } from '../seatProfile'
 import './MyPage.css'
 import './auth.css'
 
@@ -80,7 +80,7 @@ function MyPage() {
         <Link to="/my/profile" className="menu-row">
           <span className="menu-row-label">Seat Profile 관리</span>
           <span className="menu-row-value">
-            {SEAT_POSITION_SHORT[profile.seatPosition]} · 햇빛 {profile.sunlight} &gt;
+            {hasSavedSeatProfile() ? `${SEAT_POSITION_SHORT[profile.seatPosition]} · 햇빛 ${profile.sunlight}` : '아직 정하지 않음'} &gt;
           </span>
         </Link>
         <div className="menu-row">

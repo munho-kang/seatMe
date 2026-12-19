@@ -206,6 +206,12 @@ a {
   font-weight: 700;
 }
 
+.summary-card-note {
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--color-text-sub);
+}
+
 .summary-card-link {
   margin-top: 28px;
   font-size: 12px;

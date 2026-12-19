@@ -6,7 +6,7 @@ import SelectableCard from '../components/SelectableCard'
 import TabBar from '../components/TabBar'
 import { seatFeeShort } from '../fare'
 import { getRouteTitle } from '../flights'
-import { getSeatProfile } from '../seatProfile'
+import { accountNickname, getSeatProfile } from '../seatProfile'
 import { useRecommendation, type ScoreItem } from '../recommend'
 import { legLabel } from '../roundTrip'
 import { seatMapUrl, seatSpot, type SeatMap } from '../seatMap'
@@ -62,7 +62,7 @@ function RecommendPage() {
           <BackButton />
           SeatME
         </p>
-        <h1 className="screen-title screen-title--route">시트밍님에게 잘 맞는 좌석</h1>
+        <h1 className="screen-title screen-title--route">{accountNickname() ? `${accountNickname()}님에게` : '나에게'} 잘 맞는 좌석</h1>
         <p className="screen-caption recommend-caption">
           {leg && `${leg} · ${getRouteTitle(searchParams)} · `}평소 취향 반영
         </p>

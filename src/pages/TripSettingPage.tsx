@@ -12,7 +12,7 @@ import usersOnIcon from '../assets/icon-users-on.svg'
 import usersOffIcon from '../assets/icon-users-off.svg'
 import { getRouteTitle } from '../flights'
 import { createGroup, type Group, type GroupFlight, type SeatingMode } from '../group'
-import { accountNickname, describeSeatProfile, getTripProfile, TRIP_PROFILE_PARAM } from '../seatProfile'
+import { accountNickname, describeSeatProfile, getTripProfile, hasSavedSeatProfile, PROFILE_UNSET, TRIP_PROFILE_PARAM } from '../seatProfile'
 import './TripSettingPage.css'
 
 type ProfileMode = 'default' | 'adjust' | 'reset'
@@ -140,7 +140,7 @@ function TripSettingPage() {
             <span className="trip-option-desc">
               {option.value === 'adjust' && hasTripProfile
                 ? describeSeatProfile(getTripProfile(searchParams))
-                : (option.description ?? describeSeatProfile())}
+                : (option.description ?? (hasSavedSeatProfile() ? describeSeatProfile() : `${PROFILE_UNSET} · 기본값으로 추천해요`))}
             </span>
           </SelectableCard>
         ))}
