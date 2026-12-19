@@ -27,8 +27,8 @@ export async function flightsApi(query: URLSearchParams, env: Env, now: number):
   // 운임(마이리얼트립)은 국토부와 동시에 묻는다. findFares는 던지지 않는다. 꺼져 있으면 묻지 않는다 (config.fareEnabled)
   const fares = config.fareEnabled ? findFares(env, from, to, day, now) : Promise.resolve(null)
   try {
-    const flights = notDeparted(
-      await searchFlights(env, MOLIT_AIRPORT_ID.get(from) ?? '', MOLIT_AIRPORT_ID.get(to) ?? '', day), day, now)
+    const flights = withoutAsianaTwins(notDeparted(
+      await searchFlights(env, MOLIT_AIRPORT_ID.get(from) ?? '', MOLIT_AIRPORT_ID.get(to) ?? '', day), day, now))
     // 항공편이 있을 때만 공항공사에 묻고, 편명 + 가장 가까운 출발 시각으로 합친다. 답이 없으면 기종만 빈 채로 나간다.
     const { records, complete } = flights.length === 0
       ? { records: new Map<string, KacItem[]>(), complete: true } : await findByRoute(env, from, to, day)
@@ -73,6 +73,16 @@ export function notDeparted(flights: Flight[], day: string, now: number): Flight
   if (day !== nowKst.slice(0, 10)) return flights
   const time = nowKst.slice(11) // "14:00:00.000"
   return flights.filter(flight => flight.departureTime + ':00.000' > time)
+}
+
+/**
+ * 아시아나 국내선은 2026-12-17부터 대한항공 편명으로 난다. 공항공사에는 OZ 기록이 없는데 국토부에는 옛 OZ 편명이 남아
+ * 같은 비행기가 "OZ(추천 준비 중) + KE(추천 가능)" 두 장으로 보인다 (2026-12-19 확인: 김포↔제주 26편 중 25편이 KE와 시각이 같다).
+ * 출발 · 도착 시각이 같은 KE 편이 있는 OZ 편만 뺀다. 짝이 없는 OZ 편은 남긴다.
+ */
+export function withoutAsianaTwins(flights: Flight[]): Flight[] {
+  const keTimes = new Set(flights.filter(f => f.flightNumber.startsWith('KE')).map(f => f.departureTime + f.arrivalTime))
+  return flights.filter(f => !f.flightNumber.startsWith('OZ') || !keTimes.has(f.departureTime + f.arrivalTime))
 }
 
 /** from · to · date가 규칙에 맞으면 그 날짜('YYYY-MM-DD'), 아니면 null. /api/recommend도 같은 규칙을 쓴다. */

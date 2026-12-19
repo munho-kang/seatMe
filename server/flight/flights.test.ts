@@ -38,7 +38,7 @@ import { config } from '../config.ts'
 import { handle } from '../index.ts'
 import { fromKst, kst } from '../kst.ts'
 import { checkedAtKst, faresOf, findFares } from './fare.ts'
-import { notDeparted, validDay } from './flights.ts'
+import { notDeparted, validDay, withoutAsianaTwins } from './flights.ts'
 import type { Flight } from './molit.ts'
 
 const ENV = { MOLIT_SERVICE_KEY: 'test-key+/=', KAC_API_KEY: 'kac-test-key' }
@@ -594,6 +594,21 @@ test('내일_날짜면_아무것도_빼지_않는다', () => {
 
 test('오늘_편이_전부_떠났으면_빈_목록', () => {
   assert.deepEqual(notDeparted(ONE_PM_AND_THREE_PM, '2026-11-09', fromKst('2026-11-09', '23:00')), [])
+})
+
+// ── 아시아나 국내선은 2026-12-17부터 대한항공 편명으로 난다. 국토부에 남은 옛 OZ 편명(같은 시각의 KE 편)은 뺀다 ──
+
+test('같은_출발_도착_시각의_대한항공_편이_있는_아시아나_편은_뺀다', () => {
+  const flights = [flight('아시아나항공', 'OZ8900', '06:30', '07:45'), flight('대한항공', 'KE1104', '06:30', '07:45')]
+  assert.deepEqual(withoutAsianaTwins(flights).map(f => f.flightNumber), ['KE1104'])
+})
+
+test('시각이_다르거나_다른_항공사와_겹치는_아시아나_편은_남긴다', () => {
+  const flights = [
+    flight('아시아나항공', 'OZ8951', '12:30', '13:45'), flight('이스타항공', 'ZE261', '12:30', '13:45'),
+    flight('대한항공', 'KE1103', '12:40', '13:55'),
+  ]
+  assert.deepEqual(withoutAsianaTwins(flights).map(f => f.flightNumber), ['OZ8951', 'ZE261', 'KE1103'])
 })
 
 // ── JavaScript로 옮기면서 새로 생기는 문제 ──
