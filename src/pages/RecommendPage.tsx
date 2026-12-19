@@ -1,4 +1,5 @@
 import { useNavigate, useSearchParams } from 'react-router'
+import BackButton from '../components/BackButton'
 import Button from '../components/Button'
 import RecommendStatus from '../components/RecommendStatus'
 import SelectableCard from '../components/SelectableCard'
@@ -47,7 +48,10 @@ function RecommendPage() {
   return (
     <main className="screen screen--tab-bar recommend-screen">
       <header className="screen-header screen-header--caption">
-        <p className="logo">SeatME</p>
+        <p className="logo">
+          <BackButton />
+          SeatME
+        </p>
         <h1 className="screen-title screen-title--route">시트밍님에게 잘 맞는 좌석</h1>
         <p className="screen-caption recommend-caption">
           {leg && `${leg} · ${getRouteTitle(searchParams)} · `}평소 취향 반영

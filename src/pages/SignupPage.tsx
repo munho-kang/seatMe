@@ -1,5 +1,6 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link } from 'react-router'
+import BackButton from '../components/BackButton'
 import Button from '../components/Button'
 import './auth.css'
 
@@ -76,7 +77,10 @@ function SignupPage({ reset = false }: { reset?: boolean }) {
   return (
     <main className="screen">
       <header className="screen-header">
-        <p className="logo">SeatME</p>
+        <p className="logo">
+          <BackButton fallback={'/'} />
+          SeatME
+        </p>
         <h1 className="screen-title">{reset ? '비밀번호 찾기' : '회원가입'}</h1>
       </header>
 

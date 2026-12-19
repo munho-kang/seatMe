@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import alertIcon from '../assets/icon-alert-small.svg'
 import chevronIcon from '../assets/icon-chevron-down.svg'
+import BackButton from '../components/BackButton'
 import AirportSheet from '../components/AirportSheet'
 import Button from '../components/Button'
 import CalendarSheet from '../components/CalendarSheet'
@@ -118,7 +119,10 @@ function FlightSearchPage() {
   return (
     <main className="screen screen--tab-bar search-screen">
       <header className="screen-header search-header">
-        <p className="logo">SeatME</p>
+        <p className="logo">
+          <BackButton />
+          SeatME
+        </p>
         <h1 className="screen-title">항공편 찾기</h1>
       </header>
 

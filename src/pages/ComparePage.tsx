@@ -1,4 +1,5 @@
 import { Link, useNavigate, useSearchParams } from 'react-router'
+import BackButton from '../components/BackButton'
 import Button from '../components/Button'
 import RecommendStatus from '../components/RecommendStatus'
 import TabBar from '../components/TabBar'
@@ -59,7 +60,10 @@ function ComparePage() {
   return (
     <main className="screen screen--tab-bar">
       <header className="screen-header compare-header">
-        <p className="logo">SeatME</p>
+        <p className="logo">
+          <BackButton />
+          SeatME
+        </p>
         <h1 className="screen-title screen-title--route">세 좌석을 한눈에 비교해요</h1>
         <p className="screen-caption">내가 중요하게 본 조건만 먼저 보여줘요</p>
       </header>

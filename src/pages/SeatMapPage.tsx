@@ -2,6 +2,7 @@ import { Fragment, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import alertIcon from '../assets/icon-alert-large.svg'
 import planeIcon from '../assets/icon-plane-large.svg'
+import BackButton from '../components/BackButton'
 import Button from '../components/Button'
 import StatusMessage from '../components/StatusMessage'
 import TabBar from '../components/TabBar'
@@ -195,7 +196,10 @@ function SeatMapPage() {
   return (
     <main className="screen screen--tab-bar">
       <header className="screen-header seat-map-header">
-        <p className="logo">SeatME</p>
+        <p className="logo">
+          <BackButton />
+          SeatME
+        </p>
         <h1 className="screen-title screen-title--route">{aircraft ? `${aircraft} 좌석맵` : '좌석맵'}</h1>
         {seatMap && (
           <p className="screen-caption">

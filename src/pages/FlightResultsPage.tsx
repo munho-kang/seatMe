@@ -1,6 +1,7 @@
 import { useNavigate, useSearchParams } from 'react-router'
 import alertIcon from '../assets/icon-alert-large.svg'
 import planeIcon from '../assets/icon-plane-large.svg'
+import BackButton from '../components/BackButton'
 import Button from '../components/Button'
 import SelectableCard from '../components/SelectableCard'
 import StatusMessage from '../components/StatusMessage'
@@ -112,7 +113,10 @@ function FlightResultsPage() {
     return (
       <main className="screen screen--status">
         <header className="status-header">
-          <p className="logo">SeatME</p>
+          <p className="logo">
+            <BackButton />
+            SeatME
+          </p>
           <h1 className="status-heading">항공편 검색 결과</h1>
         </header>
 
@@ -165,7 +169,10 @@ function FlightResultsPage() {
   return (
     <main className="screen screen--tab-bar">
       <header className="screen-header screen-header--route">
-        <p className="logo">SeatME</p>
+        <p className="logo">
+          <BackButton />
+          SeatME
+        </p>
         <h1 className="screen-title screen-title--route">{getRouteTitle(searchParams)}</h1>
         {isRoundTrip && <p className="screen-caption">{getSearchDetail(searchParams)}</p>}
       </header>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
+import BackButton from '../components/BackButton'
 import Button from '../components/Button'
 import { GroupFlightCard, GroupStatus, InviteSheet, LivePreview, MemberRow, SeatingSheet } from '../components/Group'
 import Sheet from '../components/Sheet'
@@ -59,7 +60,10 @@ function GroupLobbyPage() {
   return (
     <main className="screen screen--tab-bar">
       <header className="group-header">
-        <p className="logo">SeatME</p>
+        <p className="logo">
+          <BackButton />
+          SeatME
+        </p>
         <h1 className="group-title">함께 앉을 자리 찾기</h1>
         <p className="group-sub">일행이 모두 입력하면 함께 앉을 좌석 묶음을 찾아요</p>
       </header>

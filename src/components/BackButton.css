@@ -1,0 +1,10 @@
+/* 아이콘은 24px지만 누르는 자리는 44px. 바깥 여백을 음수로 줘서 로고 줄 높이는 그대로 둔다. */
+.back-button {
+  display: inline-flex;
+  vertical-align: middle;
+  margin: -10px 0 -10px -10px;
+  padding: 10px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
