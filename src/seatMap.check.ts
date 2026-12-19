@@ -1,5 +1,5 @@
 // 좌석 정보 문구 확인. `npm test`로 돌린다. 틀리면 오류를 내고 멈춘다
-import { describeSeat, getWingCaption, type Seat } from './seatMap.ts'
+import { describeSeat, getWingCaption, seatSpot, type Seat, type SeatMap } from './seatMap.ts'
 
 function check(actual: unknown, expected: unknown) {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -26,5 +26,25 @@ check(describeSeat({ ...seat, position: 'aisle', hasWindow: false, exitRow: true
 check(getWingCaption([{ ...seat, overWing: true }, { ...seat, row: 31, overWing: true }, { ...seat, row: 40 }]), '날개 영역  28–31열')
 check(getWingCaption([{ ...seat, overWing: null }]), '날개 위치는 항공사가 알려 주지 않았어요')
 check(getWingCaption([seat]), null)
+
+// 추천 좌석끼리 다른 점. 열 번호가 건너뛰어도(7 → 28) 실제 줄 순서로 센다
+const map = {
+  seats: [
+    { ...seat, seat: '7A', row: 7 },
+    seat,
+    { ...seat, seat: '28F', column: 'F', side: 'right' },
+    { ...seat, seat: '29D', row: 29, column: 'D', side: 'center', position: 'aisle' },
+    { ...seat, seat: '29E', row: 29, column: 'E', side: 'center', position: 'middle' },
+  ],
+} as SeatMap
+const spot = (name: string) => {
+  const found = seatSpot(map, name)
+  return found && [found.side, found.nth]
+}
+check(spot('28A'), ['왼쪽 창가', 2])
+check(spot('28F'), ['오른쪽 창가', 2])
+check(spot('29D'), ['가운데 구역 통로', 3])
+check(spot('29E'), ['가운데 구역 안쪽', 3])
+check(spot('99Z'), undefined)
 
 console.log('seatMap 확인 통과')
