@@ -8,7 +8,7 @@ import StatusMessage from '../components/StatusMessage'
 import TabBar from '../components/TabBar'
 import { getRouteTitle, type Flight } from '../flights'
 import { legLabel, skipReturn, swapLeg } from '../roundTrip'
-import { addPick, timeBand } from '../searchHistory'
+import { addPick, kstToday, lastReadyDay, READY_DAYS, timeBand } from '../searchHistory'
 import { useJson } from '../useJson'
 import './FlightResultsPage.css'
 
@@ -46,6 +46,10 @@ function FlightResultsPage() {
   }).toString()
   const { data, retry } = useJson<{ flights: Flight[]; aircraftMissing: keyof typeof AIRCRAFT_MISSING }>(`/api/flights?${query}`)
   const isLoading = data === undefined
+  // 날짜가 7일 넘게 멀어 모든 편이 추천 준비 중이다. 그 날 7일 전부터 추천을 받을 수 있다
+  const isNotYet = data?.aircraftMissing === 'NOT_YET'
+  const lastReady = lastReadyDay()
+  const readyFrom = isNotYet ? formatSummaryDate(kstToday(Date.parse(searchParams.get('date') ?? '') - READY_DAYS * 86400_000)) : ''
   const missingText = data ? AIRCRAFT_MISSING[data.aircraftMissing] : ''
   // 왕복: 가는 편을 고르면 이 화면이 오는 편 목록으로 한 번 더 열린다 (src/roundTrip.ts)
   const isReturn = searchParams.get('leg') === 'return'
@@ -101,6 +105,19 @@ function FlightResultsPage() {
     else navigate(`/flight/trip?${isReturn ? swapLeg(searchParams) : searchParams}`)
   }
 
+  // 검색 화면을 지금 조건으로 채워 연다 (오는 편 목록이면 가는 편 기준으로 되돌린다)
+  const openSearch = () => navigate(`/flight?${isReturn ? swapLeg(searchParams) : searchParams}`)
+
+  // 먼 날짜를 추천 가능한 마지막 날로 바꿔 다시 검색한다. 고른 편은 지운다 (handleRetry와 같다)
+  function handleReadyDay() {
+    const params = new URLSearchParams(searchParams)
+    params.delete('flight')
+    params.delete('dep')
+    params.set('date', lastReady)
+    if (isReturn) params.set('returnDate', lastReady)
+    setSearchParams(params, { replace: true })
+  }
+
   // 오는 편 목록에만 있다. 오는 편은 추천을 못 받는 날이 많다 (기종은 출발 7일 전부터 나온다). 문구는 임시다 (디자인 확인)
   const handleSkip = () => navigate(`/flight/trip?${skipReturn(searchParams)}`)
   const skipButton = isReturn && (
@@ -140,7 +157,7 @@ function FlightResultsPage() {
           </section>
         ) : flights ? (
           <StatusMessage icon={planeIcon} title="이 날은 항공편이 없어요" description="다른 날짜로 다시 검색해 보세요">
-            <Button size="pill" onClick={() => navigate('/flight')}>
+            <Button size="pill" onClick={openSearch}>
               날짜 바꾸기
             </Button>
             {skipButton}
@@ -154,7 +171,7 @@ function FlightResultsPage() {
             <Button size="pill" onClick={retry}>
               다시 시도
             </Button>
-            <Button size="pill" variant="outline" onClick={() => navigate('/flight')}>
+            <Button size="pill" variant="outline" onClick={openSearch}>
               검색 조건 바꾸기
             </Button>
             {skipButton}
@@ -181,6 +198,17 @@ function FlightResultsPage() {
         <button type="button" className="text-link flight-skip" onClick={handleSkip}>
           오는 편 없이 가는 편만 추천받기
         </button>
+      )}
+
+      {/* 문구는 임시다 (디자인 확인) */}
+      {isNotYet && (
+        <section className="flight-not-yet">
+          <p className="flight-not-yet-title">{readyFrom}부터 좌석 추천을 받을 수 있어요</p>
+          <p>기종은 출발 {READY_DAYS}일 전에 나와요. 지금은 항공편 목록만 볼 수 있어요.</p>
+          <Button size="pill" onClick={handleReadyDay}>
+            {formatSummaryDate(lastReady)}로 바꿔서 추천받기
+          </Button>
+        </section>
       )}
 
       <div className="flight-list">
@@ -213,6 +241,8 @@ function FlightResultsPage() {
             <Button onClick={handleNext}>{isRoundTrip && !isReturn ? '오는 편 고르기' : '다음'}</Button>
           ) : !searchParams.get('aircraft') && data?.aircraftMissing === 'FAILED' ? (
             <Button onClick={handleRetry}>기종 정보 다시 불러오기</Button>
+          ) : isNotYet ? (
+            <Button disabled>{readyFrom}부터 추천받을 수 있어요</Button>
           ) : (
             <Button disabled>이 항공편은 아직 추천을 준비 중이에요</Button>
           )}

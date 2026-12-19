@@ -10,7 +10,7 @@
  *  - sunlight · view · quietness · turbulence · quickExit: 1~5 정수 (1은 "전혀 신경 안 씀").
  *  - seatPosition: always-aisle · prefer-aisle · any · prefer-window · always-window.
  *
- * 200 {aircraft, seatMapId, sun{left, right}, seats[3], weatherNote}:
+ * 200 {aircraft, seatMapId, sun{left, right}, seats[3], others, weatherNote}:
  *  - aircraft: 기종 화면 이름. seatMapId: 계산에 쓴 배치도 (좌석 목록은 /api/seatmaps/{id}로 따로 받는다).
  *  - sun: 비행 중 왼쪽 · 오른쪽 창의 햇빛 세기 0~1.
  *  - seats: 일반석 TOP 3 {rank, seat, score, scores, features, tradeoff, unsure}. 등받이가 고정이라고 확인된 좌석은 나오지 않는다.
@@ -19,6 +19,7 @@
  *    unsure는 항공사가 알려 주지 않은 정보로 어림한 항목 이름이다 (없으면 []): 창문 · 날개 위 여부를 모르는 창가의 view,
  *    화장실 위치를 모르는 배치의 quietness, 날개 위치를 모르는 배치의 turbulence. 점수는 있지만 화면은 "모름"으로 보여 준다.
  *    같은 항목이 features와 tradeoff 양쪽에 나오지 않고, unsure 항목은 어느 쪽에도 나오지 않는다. 문구는 화면이 만든다.
+ *  - others: TOP 3 밖의 나머지 일반석 전부, seats와 같은 모양 (rank 4부터 차례로). 좌석맵에서 누른 좌석을 자세히 보여 줄 때 쓴다.
  *  - weatherNote: 출발 · 도착 공항의 기상청 예보로 만든 설명 한 줄, 없으면 null. 점수는 바꾸지 않는다. 이 한 줄만 서버가 문장으로 준다.
  *    흐림(SKY 4)이나 비 · 눈(PTY 1~4) 예보가 있으면 "출발할 때 김포공항 흐림 예보라 햇빛 걱정이 적어요 (11일 23시 발표 예보 기준)",
  *    두 공항 다 없으면 "출발 · 도착 공항 모두 흐림 · 비 예보가 없어요 (…)". 구름많음(SKY 3)은 흐림으로 치지 않는다.
@@ -111,13 +112,17 @@ test('일반석_TOP_3를_돌려준다', async () => {
 
   assert.equal(result.status, 200)
   const body = await json(result)
-  assert.deepEqual(Object.keys(body), ['aircraft', 'seatMapId', 'sun', 'seats', 'weatherNote'])
+  assert.deepEqual(Object.keys(body), ['aircraft', 'seatMapId', 'sun', 'seats', 'others', 'weatherNote'])
   assert.equal(body.aircraft, 'B737-800')
   assert.equal(body.seatMapId, '7C-B738-189')
   assert.deepEqual(body.seats.map((s: { rank: number }) => s.rank), [1, 2, 3])
   assert.deepEqual(Object.keys(body.seats[0]), ['rank', 'seat', 'score', 'scores', 'features', 'tradeoff', 'unsure'])
   assert.deepEqual(Object.keys(body.seats[0].scores), ['sunlight', 'view', 'quietness', 'turbulence', 'quickExit', 'position'])
   assert.ok(Number.isInteger(body.seats[0].score) && body.seats[0].score >= 0 && body.seats[0].score <= 100)
+  // 나머지 일반석은 4위부터 빠짐없이, 겹치지 않게
+  const economy = seatMaps.findById('7C-B738-189')!.seats.filter(s => s.cabin === 'economy' && s.noRecline !== true)
+  assert.deepEqual(body.others.map((s: { rank: number }) => s.rank), economy.slice(3).map((_, i) => i + 4))
+  assert.equal(new Set([...body.seats, ...body.others].map((s: { seat: string }) => s.seat)).size, economy.length)
 })
 
 test('오후_편은_가는_방향에_따라_해가_드는_쪽과_추천_좌석의_좌우가_반대다', async () => {

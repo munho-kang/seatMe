@@ -24,6 +24,8 @@ export type Recommendation = {
   seatMapId: string
   sun: { left: number; right: number }
   seats: RecommendedSeat[]
+  // TOP 3 밖의 나머지 일반석 (4위부터). 좌석맵에서 누른 좌석을 자세히 볼 때 쓴다
+  others: RecommendedSeat[]
   // 출발 · 도착 공항의 기상청 예보로 만든 설명 한 줄. 이것만 서버가 문장으로 준다.
   // 예보가 없거나(4~5일 넘는 비행 · 밤 비행 · 기상청 응답 없음) 붙일 말이 없으면 null
   weatherNote: string | null
@@ -38,6 +40,11 @@ function getRecommendUrl(searchParams: URLSearchParams) {
   for (const key of FLIGHT_KEYS) query.set(key, searchParams.get(key) ?? '')
   for (const [key, value] of Object.entries(getTripProfile(searchParams))) query.set(key, String(value))
   return `/api/recommend?${query}`
+}
+
+// 추천 TOP 3와 나머지 일반석에서 그 좌석을 찾는다. 비즈니스석 · 등받이 고정 좌석은 없다
+export function findSeat(recommendation: Recommendation | null | undefined, seat: string | null | undefined) {
+  return recommendation && [...recommendation.seats, ...recommendation.others].find((item) => item.seat === seat)
 }
 
 // 같은 주소는 한 번만 부르고 결과를 기억한다. 새로고침하면 비워지고, 실패한 요청은 기억하지 않는다

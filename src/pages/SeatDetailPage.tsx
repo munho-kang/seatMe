@@ -6,7 +6,7 @@ import RecommendStatus from '../components/RecommendStatus'
 import { seatFeeLine } from '../fare'
 import TabBar from '../components/TabBar'
 import { getSeatProfile } from '../seatProfile'
-import { useRecommendation, type ScoreItem } from '../recommend'
+import { findSeat, useRecommendation, type ScoreItem } from '../recommend'
 import { legLabel, otherLeg, swapLeg } from '../roundTrip'
 import { addTrip } from '../searchHistory'
 import { seatMapUrl, type SeatMap } from '../seatMap'
@@ -75,8 +75,9 @@ function SeatDetailPage() {
   // 왕복에서 다른 편(가는 편 화면이면 오는 편, 오는 편 화면이면 가는 편)의 주소 값과 추천. 편도면 null (src/roundTrip.ts)
   const other = otherLeg(searchParams)
   const otherRecommendation = useRecommendation(other ?? searchParams)
-  // 주소의 seat이 추천 좌석이 아니면(주소를 직접 고친 경우 등) 1위 좌석을 보여 준다
-  const detail = recommendation?.seats.find((item) => item.seat === searchParams.get('seat')) ?? recommendation?.seats[0]
+  // 좌석맵에서 누른 좌석(추천 밖 좌석도). 점수가 없는 좌석이면(주소를 직접 고친 경우 등) 1위 좌석을 보여 준다
+  const detail = findSeat(recommendation, searchParams.get('seat')) ?? recommendation?.seats[0]
+  const isTop = detail !== undefined && recommendation?.seats.includes(detail)
   // 좌석 추가금은 배치도에 있다 (좌석맵 화면과 같은 창구)
   const seatMapId = searchParams.get('seatMap')
   const { data: seatMap } = useJson<SeatMap>(seatMapId ? seatMapUrl(seatMapId, searchParams) : null)
@@ -122,12 +123,16 @@ function SeatDetailPage() {
           {leg && `${leg} `}
           {seat}
         </h1>
-        <p className="screen-caption">왜 추천했는지, 어떤 점은 아쉬운지까지 확인하고 결정해요.</p>
+        <p className="screen-caption">
+          {isTop
+            ? '왜 추천했는지, 어떤 점은 아쉬운지까지 확인하고 결정해요.'
+            : `추천 TOP 3 밖의 좌석이에요 (${detail.rank}위). 잘 맞는 점과 아쉬운 점을 확인하고 결정해요.`}
+        </p>
       </header>
 
       <div className="seat-detail-boxes">
         <section className="info-box info-box--green">
-          <h2>추천 이유</h2>
+          <h2>{isTop ? '추천 이유' : '잘 맞는 점'}</h2>
           {detail.features.length === 0 && <p>특별히 두드러지는 조건은 없어요</p>}
           {detail.features.map((feature) => (
             <p key={feature}>✓ {feature === 'position' ? `원하던 ${wantedSide} 자리예요` : REASONS[feature]}</p>
@@ -172,7 +177,7 @@ function SeatDetailPage() {
               <Booking
                 params={other}
                 seat={outboundSeat}
-                score={otherRecommendation?.seats.find((item) => item.seat === outboundSeat)?.score}
+                score={findSeat(otherRecommendation, outboundSeat)?.score}
                 leg="가는 편"
               />
             )}

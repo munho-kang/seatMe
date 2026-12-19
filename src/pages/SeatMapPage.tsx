@@ -6,7 +6,7 @@ import BackButton from '../components/BackButton'
 import Button from '../components/Button'
 import StatusMessage from '../components/StatusMessage'
 import TabBar from '../components/TabBar'
-import { useRecommendation } from '../recommend'
+import { findSeat, useRecommendation } from '../recommend'
 import { legLabel } from '../roundTrip'
 import { seatFeeLine } from '../fare'
 import { CABIN_NAMES, describeSeat, getWingCaption, seatMapUrl, type Seat, type SeatMap } from '../seatMap'
@@ -30,6 +30,8 @@ function SeatPlan({ seatMap }: { seatMap: SeatMap }) {
   const seatParam = searchParams.get('seat')
   const selectedSeat = seatParam && recommendedSeats.includes(seatParam) ? seatParam : recommendedSeats.at(0)
   const viewed = seats.get(viewedSeat ?? '') ?? seats.get(selectedSeat ?? '')
+  // 자세히 보기는 지금 보고 있는 좌석으로 간다. 점수가 없는 좌석(비즈니스석 · 등받이 고정)은 버튼을 감춘다
+  const detailSeat = findSeat(recommendation, viewed?.seat)?.seat
   const seatInfo = viewed && describeSeat(viewed)
   const wingCaption = getWingCaption(seatMap.seats)
   const hasExitSeat = seatMap.seats.some((seat) => seat.exitRow)
@@ -43,9 +45,9 @@ function SeatPlan({ seatMap }: { seatMap: SeatMap }) {
   }
 
   function handleDetail() {
-    if (!selectedSeat) return
+    if (!detailSeat) return
     const params = new URLSearchParams(searchParams)
-    params.set('seat', selectedSeat)
+    params.set('seat', detailSeat)
     navigate(`/recommend/seat?${params}`)
   }
 
@@ -161,7 +163,7 @@ function SeatPlan({ seatMap }: { seatMap: SeatMap }) {
             <p>좌석을 누르면 좌석 정보를 볼 수 있어요</p>
           )}
         </div>
-        {selectedSeat && <Button onClick={handleDetail}>{selectedSeat} 자세히 보기</Button>}
+        {detailSeat && <Button onClick={handleDetail}>{detailSeat} 자세히 보기</Button>}
       </footer>
     </>
   )

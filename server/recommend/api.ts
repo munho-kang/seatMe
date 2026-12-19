@@ -18,6 +18,7 @@ const MAX_FLIGHT_MIN = 3 * 60
 
 /**
  * 화면이 부르는 창구 — GET /api/recommend. 고른 항공편(시각 · 기종 · 배치도)과 취향으로 일반석 TOP 3를 계산한다.
+ * 좌석맵에서 추천 밖 좌석을 눌러도 자세히 볼 수 있게 나머지 좌석(others)도 같은 모양으로 함께 준다.
  * 좌석과 점수는 계산만으로 정한다: 항공편 공공데이터를 다시 부르지 않고, 화면이 /api/flights에서 받은 값을 그대로 실어 보낸다.
  * 기상청 예보는 설명 한 줄(weatherNote)에만 쓴다. 기상청이 답하지 않아도 추천은 그대로 나간다.
  * 화면이 보낸 값이라 형식을 전부 확인한다. 규칙은 api.test.ts 머리 주석이 기준이다.
@@ -60,6 +61,7 @@ export async function recommendApi(query: URLSearchParams, env: Env, now: number
     seatMapId,
     sun,
     seats: ranked.slice(0, TOP),
+    others: ranked.slice(TOP),
     weatherNote: await weatherNote(env, from, to, departAt, arriveAt, sun, now),
   })
 }

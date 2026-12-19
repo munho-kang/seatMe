@@ -1,13 +1,11 @@
 import { useState } from 'react'
 import Button from './Button'
 import Sheet from './Sheet'
-import { kstToday } from '../searchHistory'
+import { lastReadyDay } from '../searchHistory'
 import './CalendarSheet.css'
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 const MONTH_COUNT = 3
-// 공항공사 기종은 오늘 ~ 7일 뒤까지만 나와, 그 뒤 날은 모든 편이 "추천 준비 중"이다 (server/aircraft/kac.ts RANGE_DAYS와 같은 값)
-const READY_DAYS = 7
 
 function toDateKey(year: number, month: number, day: number) {
   return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
@@ -32,7 +30,7 @@ function CalendarSheet({ isRoundTrip, startDate, endDate, onApply, onClose }: Ca
   const [end, setEnd] = useState(endDate)
   const [now] = useState(() => new Date())
   const today = toDateKey(now.getFullYear(), now.getMonth(), now.getDate())
-  const lastReady = kstToday(now.getTime() + READY_DAYS * 86400_000)
+  const lastReady = lastReadyDay(now.getTime())
   const canApply = isRoundTrip ? Boolean(start && end) : Boolean(start)
   const isFar = (date?: string) => Boolean(date && date > lastReady)
   // 문구는 임시다 (디자인 확인)
