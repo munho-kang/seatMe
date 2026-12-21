@@ -17,13 +17,14 @@ const ENV: Env = {
 }
 const PROFILE = { seatPosition: 'always-aisle', sunlight: 1, quietness: 2, turbulence: 3, quickExit: 4, view: 5 }
 
-// 가짜 네이버: code "good"이면 토큰을, 그 토큰이면 id "user_1"을 준다
+// 가짜 네이버: code "good"이면 토큰을, 그 토큰이면 id "user_1"을 준다. code "broken"이면 JSON이 아닌 답(고장)
 let tokenQuery = ''
 const server = http.createServer((req, res) => {
   const [path, query = ''] = (req.url ?? '').split('?')
   const json = (body: unknown) => res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(body))
   if (path === '/token') {
     tokenQuery = query
+    if (new URLSearchParams(query).get('code') === 'broken') return res.writeHead(200).end('<html>')
     return json(new URLSearchParams(query).get('code') === 'good' ? { access_token: 'tok' } : { error: 'invalid_request' })
   }
   if (path === '/v1/nid/me' && req.headers.authorization === 'Bearer tok') return json({ resultcode: '00', response: { id: 'user_1' } })
@@ -118,7 +119,8 @@ test('로그인 쿠키가 없거나 고쳐졌거나 만료됐으면 401', async 
   assert.equal((await call('/api/profile', { headers: { Cookie: `seatme_session=${session}` } }, otherKey)).status, 401)
 })
 
-test('state가 다르거나, 취소했거나, 네이버가 거절하면 로그인 쿠키 없이 첫 화면으로', async () => {
+// 첫 화면(/)은 기존 · 간략화를 고르는 화면이다. 로그인하려던 사람은 로그인 안내(/start)로 돌려보낸다
+test('state가 다르거나, 취소했거나, 네이버가 거절 · 고장이면 로그인 쿠키 없이 로그인 안내 화면으로', async () => {
   const start = await call('/api/auth/naver')
   const state = new URL(start.headers.get('Location')!).searchParams.get('state')!
   for (const [query, cookie] of [
@@ -127,13 +129,15 @@ test('state가 다르거나, 취소했거나, 네이버가 거절하면 로그�
     [`error=access_denied&state=${state}`, `seatme_naver_state=${state}`], // 네이버에서 취소
   ]) {
     const res = await call(`/api/auth/naver/callback?${query}`, { headers: { Cookie: cookie } })
-    assert.equal(res.headers.get('Location'), '/', query)
+    assert.equal(res.headers.get('Location'), '/start', query)
     assert.equal(cookieOf(res, 'seatme_session'), undefined)
   }
   logs = ''
-  const refused = await login('bad')
-  assert.equal(refused.headers.get('Location'), '/')
-  assert.equal(cookieOf(refused, 'seatme_session'), undefined)
+  for (const code of ['bad', 'broken']) {
+    const refused = await login(code)
+    assert.equal(refused.headers.get('Location'), '/start', code)
+    assert.equal(cookieOf(refused, 'seatme_session'), undefined)
+  }
   assert.doesNotMatch(logs, /client-secret/)
 })
 

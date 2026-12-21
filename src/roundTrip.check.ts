@@ -46,4 +46,13 @@ check(values(skipReturn(returnList)), { passengers: '성인 2명', from: 'GMP', 
 // 편도는 편 이름이 없다
 check(legLabel(new URLSearchParams({ from: 'GMP', to: 'CJU', date: '2026-11-20' })), null)
 
+// 간략화 표시(simple)는 편 칸이 아니다. 편을 바꿔도 맨 위에 남고 other 안으로 접혀 들어가지 않는다
+const simpleReturn = swapLeg(new URLSearchParams({ ...search, ...outbound, simple: '1' }))
+check(simpleReturn.get('simple'), '1')
+check(new URLSearchParams(simpleReturn.get('other') ?? '').has('simple'), false)
+check(skipReturn(simpleReturn).get('simple'), '1')
+simpleReturn.set('flight', '7C112')
+check(swapLeg(simpleReturn).get('simple'), '1')
+check(otherLeg(swapLeg(simpleReturn))?.get('simple'), '1')
+
 console.log('roundTrip 확인 통과')

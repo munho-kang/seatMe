@@ -228,3 +228,41 @@ button.seat {
   font-weight: 700;
   color: var(--color-text);
 }
+
+/* 간략화: 예매 안내 칸. 붙박이 글자는 좌석맵 위에 뜨므로 흰 칸 안에 둔다 */
+.seat-map-booking {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-box);
+  background: var(--color-surface);
+  box-shadow: 0 2px 8px rgba(23, 28, 41, 0.08);
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--color-text-sub);
+}
+
+/* 두 편을 같이 적으면 굵은 줄이 길어 두 줄로 넘친다. 한 줄에 들어가게 줄인다 (한 줄이 좌석 줄 반만큼 좌석맵을 가린다) */
+.seat-map-booking .booking-guide strong {
+  font-size: 12px;
+}
+
+.seat-map-booking-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+/* 간략화: 탭 줄이 없으니 바닥 가까이 붙여 좌석맵을 더 보여 준다 (왕복 오는 편은 예매 칸이 커서 짧은 화면에서 좁다) */
+main:has(.tab-bar-off) .seat-map-footer {
+  bottom: 12px;
+}
+
+/* 다른 항공편 찾기: 이 화면의 하나뿐인 출구라 글자 링크로 보이게 한다 (목록의 "가는 편만 추천받기"와 같은 모양). 글자만 눌린다 */
+.seat-map-footer .text-link {
+  align-self: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-primary);
+}

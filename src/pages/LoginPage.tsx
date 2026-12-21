@@ -39,7 +39,7 @@ function LoginPage() {
     <main className="screen">
       <header className="screen-header">
         <p className="logo">
-          <BackButton fallback={'/'} />
+          <BackButton fallback={'/start'} />
           SeatME
         </p>
         <h1 className="screen-title">로그인</h1>
@@ -100,7 +100,7 @@ function LoginPage() {
         </Link>
       </p>
 
-      <Link className="text-link auth-back" to="/">
+      <Link className="text-link auth-back" to="/start">
         이전
       </Link>
     </main>

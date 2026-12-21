@@ -9,6 +9,7 @@ import { getRouteTitle } from '../flights'
 import { accountNickname, getSeatProfile } from '../seatProfile'
 import { useRecommendation, type ScoreItem } from '../recommend'
 import { legLabel } from '../roundTrip'
+import { isSimple } from '../simple'
 import { seatMapUrl, seatSpot, type SeatMap } from '../seatMap'
 import { useJson } from '../useJson'
 import './RecommendPage.css'
@@ -119,9 +120,11 @@ function RecommendPage() {
           <Button size="sm" onClick={() => navigate(`/recommend/map?${searchParams}`)}>
             좌석맵에서 확인
           </Button>
-          <Button size="sm" variant="tonal" onClick={() => navigate(`/recommend/compare?${searchParams}`)}>
-            TOP 3 한눈에 비교
-          </Button>
+          {!isSimple(searchParams) && (
+            <Button size="sm" variant="tonal" onClick={() => navigate(`/recommend/compare?${searchParams}`)}>
+              TOP 3 한눈에 비교
+            </Button>
+          )}
         </footer>
       )}
 

@@ -273,6 +273,19 @@ export function searchPrefill(params: URLSearchParams, today: string) {
   return result
 }
 
+// 화면 칸 값을 주소의 검색 칸으로 (searchPrefill의 반대). 간략화 표시는 여기서 한 번만 단다:
+// 검색 · "30초 설정" · "취향 다시 정하기"의 back이 모두 이 값을 쓴다 (빠지면 기존 화면으로 샌다)
+export function searchConditions(fields: { from?: string; to?: string; date?: string; returnDate?: string; passengers?: Passengers; simple: boolean }) {
+  const params = new URLSearchParams()
+  if (fields.from) params.set('from', fields.from)
+  if (fields.to) params.set('to', fields.to)
+  if (fields.date) params.set('date', fields.date)
+  if (fields.returnDate) params.set('returnDate', fields.returnDate)
+  if (fields.passengers) params.set('passengers', formatPassengers(fields.passengers))
+  if (fields.simple) params.set('simple', '1')
+  return params
+}
+
 // 예매 링크(getBookingLink)가 읽는 칸
 export function tripParams(trip: TripRecord) {
   return new URLSearchParams({

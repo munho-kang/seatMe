@@ -22,3 +22,8 @@
   background: none;
   cursor: pointer;
 }
+
+/* 탭 줄 높이만큼 잡아 둔 자리(화면 아래 여백 · 붙박이 버튼 · 공항/달력/인원 시트)가 이 값 하나로 같이 없어진다. 클래스를 하나씩 고치지 않는다 */
+main:has(.tab-bar-off) {
+  --tab-bar-height: 0px;
+}

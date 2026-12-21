@@ -14,7 +14,7 @@ function PrivacyPage() {
     <main className="screen privacy">
       <header>
         <p className="logo">
-          <BackButton fallback={'/'} />
+          <BackButton fallback={'/start'} />
           SeatME
         </p>
         <h1 className="screen-title">개인정보 처리방침</h1>
@@ -123,7 +123,7 @@ function PrivacyPage() {
       <button
         type="button"
         className="text-link privacy-back"
-        onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+        onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/start'))}
       >
         이전
       </button>

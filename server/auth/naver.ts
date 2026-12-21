@@ -4,7 +4,7 @@ import { config, type Env, redact } from '../config.ts'
  * 네이버 로그인. 네이버에서 받는 것은 이용자 식별자(id) 하나뿐이다 — 이름 · 이메일은 요청하지 않는다.
  *  1. GET /api/auth/naver → 네이버 로그인 화면으로 보낸다. 되돌아올 때 맞춰 볼 state를 쿠키에 둔다 (10분).
  *  2. GET /api/auth/naver/callback → state를 맞춰 보고, 네이버에서 id를 받아 로그인 쿠키(서명한 id)를 준다.
- *     계정 취향이 이미 있든 없든 화면 /login/done으로 보낸다 (기기 취향을 올릴지는 화면이 정한다). 실패하면 첫 화면(/).
+ *     계정 취향이 이미 있든 없든 화면 /login/done으로 보낸다 (기기 취향을 올릴지는 화면이 정한다). 실패 · 취소하면 로그인 안내 화면(/start)으로 — 첫 화면(/)은 기존 · 간략화를 고르는 화면이라 로그인하려던 사람을 거기로 보내지 않는다.
  *  3. POST /api/auth/logout → 로그인 쿠키를 지우고, 서버에서도 그 쿠키를 끝낸다 (베껴 간 쿠키도 못 쓰게, 이 기기 것만).
  * 로그인 쿠키는 "id.만료시각.서명" — 서명은 SESSION_SECRET으로 만든 HMAC-SHA256이다 (Web Crypto, 라이브러리 없음).
  */
@@ -34,14 +34,14 @@ export async function naverCallback(request: Request, env: Env): Promise<Respons
   // 사용자가 네이버에서 취소하면 code 없이 error=access_denied로 돌아온다
   if (!env.NAVER_CLIENT_ID || !env.NAVER_CLIENT_SECRET || !env.SESSION_SECRET
     || !code || !state || state !== readCookie(request, STATE))
-    return redirect('/', clearState)
+    return redirect('/start', clearState)
   try {
     const id = await naverId(env, code, state)
-    if (id === null) return redirect('/', clearState)
+    if (id === null) return redirect('/start', clearState)
     return redirect('/login/done', clearState, await sessionCookie(id, env.SESSION_SECRET))
   } catch (e) {
     console.warn(redact(`네이버 로그인 실패: ${e instanceof Error ? e.message : e}`, env))
-    return redirect('/', clearState)
+    return redirect('/start', clearState)
   }
 }
 
