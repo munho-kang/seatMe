@@ -228,3 +228,23 @@ button.seat {
   font-weight: 700;
   color: var(--color-text);
 }
+
+/* 간략화: 예매 안내 칸. 붙박이 글자는 좌석맵 위에 뜨므로 흰 칸 안에 둔다 */
+.seat-map-booking {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-box);
+  background: var(--color-surface);
+  box-shadow: 0 2px 8px rgba(23, 28, 41, 0.08);
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--color-text-sub);
+}
+
+.seat-map-booking-buttons {
+  display: flex;
+  gap: 10px;
+}

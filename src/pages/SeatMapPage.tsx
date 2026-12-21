@@ -3,13 +3,15 @@ import { useNavigate, useSearchParams } from 'react-router'
 import alertIcon from '../assets/icon-alert-large.svg'
 import planeIcon from '../assets/icon-plane-large.svg'
 import BackButton from '../components/BackButton'
+import { BookingButton, BookingGuide } from '../components/Booking'
 import Button from '../components/Button'
 import StatusMessage from '../components/StatusMessage'
 import TabBar from '../components/TabBar'
 import { findSeat, useRecommendation } from '../recommend'
-import { legLabel } from '../roundTrip'
+import { legLabel, otherLeg, swapLeg } from '../roundTrip'
 import { seatFeeLine } from '../fare'
 import { CABIN_NAMES, describeSeat, getWingCaption, seatMapUrl, type Seat, type SeatMap } from '../seatMap'
+import { isSimple, rankTitle } from '../simple'
 import { useJson } from '../useJson'
 import './SeatMapPage.css'
 
@@ -31,7 +33,9 @@ function SeatPlan({ seatMap }: { seatMap: SeatMap }) {
   const selectedSeat = seatParam && recommendedSeats.includes(seatParam) ? seatParam : recommendedSeats.at(0)
   const viewed = seats.get(viewedSeat ?? '') ?? seats.get(selectedSeat ?? '')
   // 자세히 보기는 지금 보고 있는 좌석으로 간다. 점수가 없는 좌석(비즈니스석 · 등받이 고정)은 버튼을 감춘다
-  const detailSeat = findSeat(recommendation, viewed?.seat)?.seat
+  const viewedItem = findSeat(recommendation, viewed?.seat)
+  const detailSeat = viewedItem?.seat
+  const simple = isSimple(searchParams)
   const seatInfo = viewed && describeSeat(viewed)
   const wingCaption = getWingCaption(seatMap.seats)
   const hasExitSeat = seatMap.seats.some((seat) => seat.exitRow)
@@ -154,7 +158,9 @@ function SeatPlan({ seatMap }: { seatMap: SeatMap }) {
         <div className="seat-info" aria-live="polite">
           {viewed && seatInfo ? (
             <>
-              <p className="seat-info-title">{viewed.seat}</p>
+              <p className="seat-info-title">
+                {simple && viewedItem ? rankTitle(viewedItem, recommendation?.seats.includes(viewedItem) ?? false) : viewed.seat}
+              </p>
               <p>{seatInfo.facts.join(' · ')}</p>
               <p>{seatFeeLine(viewed)}</p>
               {seatInfo.unknowns.length > 0 && <p>항공사가 알려 주지 않은 정보: {seatInfo.unknowns.join(' · ')}</p>}
@@ -163,9 +169,55 @@ function SeatPlan({ seatMap }: { seatMap: SeatMap }) {
             <p>좌석을 누르면 좌석 정보를 볼 수 있어요</p>
           )}
         </div>
-        {detailSeat && <Button onClick={handleDetail}>{detailSeat} 자세히 보기</Button>}
+        {simple ? (
+          viewedItem && <SimpleBooking seat={viewedItem.seat} score={viewedItem.score} />
+        ) : (
+          detailSeat && <Button onClick={handleDetail}>{detailSeat} 자세히 보기</Button>
+        )}
       </footer>
     </>
+  )
+}
+
+// 간략화: 좌석 상세 화면을 건너뛰니, 좌석맵 아래쪽이 예매 안내 · 버튼 · 왕복 이어 가기를 맡는다 (SeatDetailPage footer와 같은 규칙)
+function SimpleBooking({ seat, score }: { seat: string; score: number }) {
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const other = otherLeg(searchParams)
+  // 다른 편 추천은 여기서만 읽는다 (기존 버전은 요청이 늘지 않는다)
+  const otherRecommendation = useRecommendation(other ?? searchParams)
+  const isReturn = searchParams.get('leg') === 'return'
+  const outboundSeat = isReturn ? other?.get('seat') : null
+  const leg = legLabel(searchParams)
+
+  if (other && !isReturn) {
+    const params = new URLSearchParams(searchParams)
+    params.set('seat', seat)
+    return <Button onClick={() => navigate(`/recommend?${swapLeg(params)}`)}>오는 편 좌석 고르기</Button>
+  }
+
+  return (
+    <div className="seat-map-booking">
+      {other && outboundSeat && <BookingGuide params={other} seat={outboundSeat} label="가는 편" />}
+      <BookingGuide params={searchParams} seat={seat} label={outboundSeat ? '오는 편' : null} />
+      {/* 문구는 임시다 (디자인 확인) */}
+      <p>빈 좌석인지는 항공사 화면에서 확인해 주세요</p>
+      <div className="seat-map-booking-buttons">
+        {other && outboundSeat && (
+          <BookingButton
+            params={other}
+            seat={outboundSeat}
+            score={findSeat(otherRecommendation, outboundSeat)?.score}
+            leg="가는 편"
+          />
+        )}
+        <BookingButton params={searchParams} seat={seat} score={score} leg={leg} />
+      </div>
+      {/* 문구는 임시다 (디자인 확인) */}
+      <button type="button" className="text-link" onClick={() => navigate('/flight?simple=1')}>
+        다른 항공편 찾기
+      </button>
+    </div>
   )
 }
 
