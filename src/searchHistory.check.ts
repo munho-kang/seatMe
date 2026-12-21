@@ -1,6 +1,6 @@
 // 검색 · 여행 기록 보관 확인. `npm test`로 돌린다. node에는 localStorage · 로그인이 없으므로 기록은 메모리에서만 돈다
 import { getSearchHistory, kstToday, parseHistory, addSearch, addTrip, rateTrip, removeSearch, removeTrip } from './searchHistory.ts'
-import { frequentTrip, frequentTripUrl, recentAirports, recentRoutes, searchPrefill, splitTrips, timeBand, tripParams } from './searchHistory.ts'
+import { frequentTrip, frequentTripUrl, recentAirports, recentRoutes, searchConditions, searchPrefill, splitTrips, timeBand, tripParams } from './searchHistory.ts'
 import type { Airport, FlightPick, History, SearchRecord, TripRecord } from '../server/history/rules.ts'
 import { getBookingLink } from './booking.ts'
 
@@ -110,6 +110,12 @@ check(q('from=ICN&to=CJU').from, undefined)
 check(q('from=GMP&to=GMP'), {})
 check(q('passengers=성인 12명').passengers, undefined)
 check(q(''), {})
+
+// 검색 칸 → 주소 → 검색 칸이 그대로 돌아온다. 간략화 표시는 간략화일 때만 붙는다 (떨어지면 기존 화면으로 샌다)
+const fields = { from: 'GMP', to: 'CJU', date: '2026-11-20', returnDate: '2026-11-22', passengers: two }
+check(searchPrefill(searchConditions({ ...fields, simple: true }), TODAY), fields)
+check(searchConditions({ ...fields, simple: true }).get('simple'), '1')
+check(searchConditions({ ...fields, simple: false }).has('simple'), false)
 
 check(recentRoutes(hist([s('GMP', 'CJU', 'x'), s('GMP', 'CJU', 'x'), s('GMP', 'CJU', 'x'), s('PUS', 'CJU', 'x'), s('CJU', 'PUS', 'x')])),
   [['GMP', 'CJU'], ['PUS', 'CJU'], ['CJU', 'PUS']])

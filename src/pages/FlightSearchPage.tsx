@@ -11,7 +11,7 @@ import TabBar from '../components/TabBar'
 import { AIRPORT_NAMES, formatPassengers, type AirportCode, type Passengers } from '../flights'
 import { describeSeatProfile, getTripProfile, hasSavedSeatProfile, PROFILE_UNSET, SCALE_ENDS, TRIP_PROFILE_PARAM } from '../seatProfile'
 import { isSimple } from '../simple'
-import { addSearch, getSearchHistory, kstToday, recentRoutes, searchPrefill } from '../searchHistory'
+import { addSearch, getSearchHistory, kstToday, recentRoutes, searchConditions, searchPrefill } from '../searchHistory'
 import './FlightSearchPage.css'
 
 type TripType = 'one-way' | 'round-trip'
@@ -89,15 +89,8 @@ function FlightSearchPage() {
 
   // 지금 입력한 검색 조건. 이 화면 주소에 담아 두면 다시 열었을 때 searchPrefill이 채운다
   function conditionParams() {
-    const params = new URLSearchParams()
-    if (from) params.set('from', from)
-    if (to) params.set('to', to)
-    if (startDate) params.set('date', startDate)
-    if (endDate) params.set('returnDate', endDate)
-    if (passengers) params.set('passengers', formatPassengers(passengers))
+    const params = searchConditions({ from, to, date: startDate, returnDate: endDate, passengers, simple })
     if (tripProfileText !== null) params.set(TRIP_PROFILE_PARAM, tripProfileText)
-    // 간략화 표시는 여기서 한 번만 단다. 검색 · "30초 설정" · "취향 다시 정하기"의 back이 모두 이 함수를 쓴다
-    if (simple) params.set('simple', '1')
     return params
   }
 

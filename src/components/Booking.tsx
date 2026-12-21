@@ -3,14 +3,15 @@ import { addTrip } from '../searchHistory'
 import './Booking.css'
 
 // 예매 안내 한 줄. 항공사를 모르면 그리지 않는다.
-// label이 있으면 굵은 줄 앞에 붙는다 (한 화면에 두 편을 같이 그릴 때 '가는 편' · '오는 편')
+// label이 있으면 굵은 줄 앞에 붙는다 (한 화면에 두 편을 같이 그릴 때 '가는 편' · '오는 편').
+// 그때는 첫 줄을 뺀다: 두 편이 같은 말을 되풀이해 좌석맵을 가린다 (간략화 왕복 오는 편)
 export function BookingGuide({ params, seat, label }: { params: URLSearchParams; seat: string; label?: string | null }) {
   const booking = getBookingLink(params)
   if (!booking) return null
   const guide = getBookingGuide(params, seat)
   return (
     <p className="booking-guide">
-      {booking.prefilled ? '노선과 날짜는 채워 뒀어요. 아래는 직접 골라 주세요' : '항공사 화면에서 직접 골라 주세요'}
+      {!label && (booking.prefilled ? '노선과 날짜는 채워 뒀어요. 아래는 직접 골라 주세요' : '항공사 화면에서 직접 골라 주세요')}
       <strong>{label ? `${label} · ${guide}` : guide}</strong>
     </p>
   )

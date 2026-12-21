@@ -12,7 +12,7 @@ import { findSeat, useRecommendation } from '../recommend'
 import { legLabel, otherLeg, swapLeg } from '../roundTrip'
 import { seatFeeLine } from '../fare'
 import { CABIN_NAMES, describeSeat, getWingCaption, seatMapUrl, type Seat, type SeatMap } from '../seatMap'
-import { isSimple, rankTitle } from '../simple'
+import { isSimple, rankTitle, simpleStart } from '../simple'
 import { useJson } from '../useJson'
 import './SeatMapPage.css'
 
@@ -200,7 +200,7 @@ function SimpleBooking({ seat, score }: { seat: string; score: number }) {
   // 예매 주소를 모르는 항공사면 안내 · 버튼 칸은 감추고, 막다른 화면이 되지 않게 다른 항공편 찾기만 둔다
   const findOther = (
     // 문구는 임시다 (디자인 확인)
-    <button type="button" className="text-link" onClick={() => navigate('/flight?simple=1')}>
+    <button type="button" className="text-link" onClick={() => navigate(simpleStart(true))}>
       다른 항공편 찾기
     </button>
   )
