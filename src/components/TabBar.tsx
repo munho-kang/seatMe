@@ -1,10 +1,14 @@
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
+import { isSimple } from '../simple'
 import planeIcon from '../assets/icon-plane.svg'
 import homeIcon from '../assets/icon-home.svg'
 import personIcon from '../assets/icon-person.svg'
 import './TabBar.css'
 
 function TabBar() {
+  const [searchParams] = useSearchParams()
+  // 간략화에서는 탭 줄 대신 표시만 둔다 (TabBar.css가 이 표시로 자리를 없앤다)
+  if (isSimple(searchParams)) return <span className="tab-bar-off" hidden />
   return (
     <nav className="tab-bar">
       <Link to="/trips" className="tab-bar-item" aria-label="내 여행">
