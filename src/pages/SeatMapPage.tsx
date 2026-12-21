@@ -4,6 +4,7 @@ import alertIcon from '../assets/icon-alert-large.svg'
 import planeIcon from '../assets/icon-plane-large.svg'
 import BackButton from '../components/BackButton'
 import { BookingButton, BookingGuide } from '../components/Booking'
+import { getBookingLink } from '../booking'
 import Button from '../components/Button'
 import StatusMessage from '../components/StatusMessage'
 import TabBar from '../components/TabBar'
@@ -196,6 +197,15 @@ function SimpleBooking({ seat, score }: { seat: string; score: number }) {
     return <Button onClick={() => navigate(`/recommend?${swapLeg(params)}`)}>오는 편 좌석 고르기</Button>
   }
 
+  // 예매 주소를 모르는 항공사면 안내 · 버튼 칸은 감추고, 막다른 화면이 되지 않게 다른 항공편 찾기만 둔다
+  const findOther = (
+    // 문구는 임시다 (디자인 확인)
+    <button type="button" className="text-link" onClick={() => navigate('/flight?simple=1')}>
+      다른 항공편 찾기
+    </button>
+  )
+  if (!getBookingLink(searchParams)) return findOther
+
   return (
     <div className="seat-map-booking">
       {other && outboundSeat && <BookingGuide params={other} seat={outboundSeat} label="가는 편" />}
@@ -213,10 +223,7 @@ function SimpleBooking({ seat, score }: { seat: string; score: number }) {
         )}
         <BookingButton params={searchParams} seat={seat} score={score} leg={leg} />
       </div>
-      {/* 문구는 임시다 (디자인 확인) */}
-      <button type="button" className="text-link" onClick={() => navigate('/flight?simple=1')}>
-        다른 항공편 찾기
-      </button>
+      {findOther}
     </div>
   )
 }
