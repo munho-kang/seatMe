@@ -32,7 +32,7 @@ function MyPage() {
     }
     forgetAccountProfile()
     forgetAccountHistory()
-    navigate('/')
+    navigate('/start')
   }
 
   // 계정의 취향 · 기록 · 이메일 계정을 서버에서 지운다. 이 기기에 남은 것(로그인 전 취향 등)은 그대로 둔다
@@ -46,7 +46,7 @@ function MyPage() {
     }
     forgetAccountProfile()
     forgetAccountHistory()
-    navigate('/')
+    navigate('/start')
   }
 
   return (
@@ -69,7 +69,7 @@ function MyPage() {
             계정 관리
           </button>
         ) : (
-          <Link to="/" className="text-link account-manage">
+          <Link to="/start" className="text-link account-manage">
             로그인
           </Link>
         )}

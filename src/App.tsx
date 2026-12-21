@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import LandingPage from './pages/LandingPage'
+import VersionChoicePage from './pages/VersionChoicePage'
 import LoginPage from './pages/LoginPage'
 import SignupPage from './pages/SignupPage'
 import PrivacyPage from './pages/PrivacyPage'
@@ -29,7 +30,8 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<LandingPage />} />
+        <Route path="/" element={<VersionChoicePage />} />
+        <Route path="/start" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
         {/* 네이버 로그인을 마치면 서버가 여기로 보낸다. 계정에 취향이 있으면 홈, 없으면 취향 만들기 */}
         <Route path="/login/done" element={<Navigate to={hasAccountProfile() ? '/home' : '/onboarding'} replace />} />

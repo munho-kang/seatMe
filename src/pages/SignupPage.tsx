@@ -78,7 +78,7 @@ function SignupPage({ reset = false }: { reset?: boolean }) {
     <main className="screen">
       <header className="screen-header">
         <p className="logo">
-          <BackButton fallback={'/'} />
+          <BackButton fallback={'/start'} />
           SeatME
         </p>
         <h1 className="screen-title">{reset ? '비밀번호 찾기' : '회원가입'}</h1>
@@ -167,7 +167,7 @@ function SignupPage({ reset = false }: { reset?: boolean }) {
         </Link>
       )}
 
-      <Link className="text-link auth-back" to={reset ? '/login' : '/'}>
+      <Link className="text-link auth-back" to={reset ? '/login' : '/start'}>
         이전
       </Link>
     </main>
