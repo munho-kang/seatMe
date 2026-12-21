@@ -7,6 +7,7 @@ import SelectableCard from '../components/SelectableCard'
 import StatusMessage from '../components/StatusMessage'
 import TabBar from '../components/TabBar'
 import { getRouteTitle, type Flight } from '../flights'
+import { isSimple } from '../simple'
 import { legLabel, skipReturn, swapLeg } from '../roundTrip'
 import { addPick, kstToday, lastReadyDay, READY_DAYS, timeBand } from '../searchHistory'
 import { useJson } from '../useJson'
@@ -102,7 +103,8 @@ function FlightResultsPage() {
     addPick({ from: searchParams.get('from'), to: searchParams.get('to'), dep: selectedDeparture })
     // 왕복의 가는 편이면 오는 편 목록으로, 오는 편이면 가는 편으로 되돌려 여행 설정으로 (좌석은 가는 편부터 고른다)
     if (isRoundTrip && !isReturn) navigate(`/flight/results?${swapLeg(searchParams)}`)
-    else navigate(`/flight/trip?${isReturn ? swapLeg(searchParams) : searchParams}`)
+    // 간략화는 여행 설정 없이 바로 분석으로 간다
+    else navigate(`${isSimple(searchParams) ? '/recommend/analyzing' : '/flight/trip'}?${isReturn ? swapLeg(searchParams) : searchParams}`)
   }
 
   // 검색 화면을 지금 조건으로 채워 연다 (오는 편 목록이면 가는 편 기준으로 되돌린다)
@@ -119,7 +121,7 @@ function FlightResultsPage() {
   }
 
   // 오는 편 목록에만 있다. 오는 편은 추천을 못 받는 날이 많다 (기종은 출발 7일 전부터 나온다). 문구는 임시다 (디자인 확인)
-  const handleSkip = () => navigate(`/flight/trip?${skipReturn(searchParams)}`)
+  const handleSkip = () => navigate(`${isSimple(searchParams) ? '/recommend/analyzing' : '/flight/trip'}?${skipReturn(searchParams)}`)
   const skipButton = isReturn && (
     <Button size="pill" variant="outline" onClick={handleSkip}>
       가는 편만 추천받기

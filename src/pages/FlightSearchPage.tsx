@@ -10,6 +10,7 @@ import PassengerSheet from '../components/PassengerSheet'
 import TabBar from '../components/TabBar'
 import { AIRPORT_NAMES, formatPassengers, type AirportCode, type Passengers } from '../flights'
 import { describeSeatProfile, getTripProfile, hasSavedSeatProfile, PROFILE_UNSET, SCALE_ENDS, TRIP_PROFILE_PARAM } from '../seatProfile'
+import { isSimple } from '../simple'
 import { addSearch, getSearchHistory, kstToday, recentRoutes, searchPrefill } from '../searchHistory'
 import './FlightSearchPage.css'
 
@@ -68,6 +69,7 @@ function FlightSearchPage() {
   const [urlParams] = useSearchParams()
   const [prefill] = useState(() => searchPrefill(urlParams, kstToday()))
   const tripProfileText = urlParams.get(TRIP_PROFILE_PARAM)
+  const simple = isSimple(urlParams)
   // 날짜가 지나서 비웠어도 왕복 · 편도는 주소 기준
   const [tripType, setTripType] = useState<TripType | undefined>(() =>
     urlParams.get('returnDate') ? 'round-trip' : urlParams.get('date') ? 'one-way' : undefined,
@@ -94,7 +96,14 @@ function FlightSearchPage() {
     if (endDate) params.set('returnDate', endDate)
     if (passengers) params.set('passengers', formatPassengers(passengers))
     if (tripProfileText !== null) params.set(TRIP_PROFILE_PARAM, tripProfileText)
+    // 간략화 표시는 여기서 한 번만 단다. 검색 · "30초 설정" · "취향 다시 정하기"의 back이 모두 이 함수를 쓴다
+    if (simple) params.set('simple', '1')
     return params
+  }
+
+  // 취향 화면(온보딩)에 다녀온다. "30초 설정"과 "취향 다시 정하기"가 같이 쓴다
+  function handleOpenOnboarding() {
+    navigate(`/onboarding?${new URLSearchParams({ back: `/flight?${conditionParams()}` })}`)
   }
 
   // 이번 여행만 바꾸기: 검색 조건을 주소에 담아 두고 취향 화면에 다녀온다
@@ -206,7 +215,7 @@ function FlightSearchPage() {
           <button
             type="button"
             className="text-link summary-card-link"
-            onClick={() => navigate(`/onboarding?${new URLSearchParams({ back: `/flight?${conditionParams()}` })}`)}
+            onClick={handleOpenOnboarding}
           >
             30초 설정 &gt;
           </button>
@@ -216,9 +225,16 @@ function FlightSearchPage() {
           <h2 className="summary-card-title">{tripProfileText === null ? '내 Seat Profile 자동 적용' : '이번 여행만 바꾼 취향 적용'}</h2>
           <p className="summary-card-text">{describeSeatProfile(getTripProfile(urlParams))}</p>
           <p className="summary-card-note">{SCALE_ENDS}</p>
-          <button type="button" className="text-link summary-card-link" onClick={handleChangeTripProfile}>
-            이번 여행만 바꾸기
-          </button>
+          {simple ? (
+            // 간략화는 이번 여행만 바꾸기가 없다. 문구는 임시다 (디자인 확인)
+            <button type="button" className="text-link summary-card-link" onClick={handleOpenOnboarding}>
+              취향 다시 정하기
+            </button>
+          ) : (
+            <button type="button" className="text-link summary-card-link" onClick={handleChangeTripProfile}>
+              이번 여행만 바꾸기
+            </button>
+          )}
         </section>
       )}
 

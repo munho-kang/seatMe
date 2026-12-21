@@ -8,6 +8,7 @@ import TabBar from '../components/TabBar'
 import { getRouteTitle } from '../flights'
 import { fetchRecommendation } from '../recommend'
 import { otherLeg } from '../roundTrip'
+import { isSimple } from '../simple'
 
 // 서버 계산은 순식간이라, 분석 애니메이션이 번쩍하고 끝나지 않게 하는 최소 표시 시간 (임시, 디자인 확인)
 const MIN_ANALYSIS_MS = 3000
@@ -43,7 +44,8 @@ function SeatAnalysisPage() {
   const handleError = useCallback(() => setHasFailed(true), [])
 
   const handleBack = useCallback(() => {
-    navigate(`/flight/trip?${searchParams}`, { replace: true })
+    // 간략화는 여행 설정 대신 항공편 목록으로 돌아간다
+    navigate(`${isSimple(searchParams) ? '/flight/results' : '/flight/trip'}?${searchParams}`, { replace: true })
   }, [navigate, searchParams])
 
   function handleRetry() {
@@ -70,7 +72,8 @@ function SeatAnalysisPage() {
             다시 시도
           </Button>
           <Button size="pill" variant="outline" onClick={handleBack}>
-            여행 설정 바꾸기
+            {/* 문구는 임시다 (디자인 확인) */}
+            {isSimple(searchParams) ? '항공편 다시 고르기' : '여행 설정 바꾸기'}
           </Button>
         </StatusMessage>
 
