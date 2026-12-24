@@ -37,7 +37,7 @@ function InviteLink({ link }: { link: string }) {
           className="group-status group-status--landing"
           icon={clockIcon}
           title="초대 링크를 찾을 수 없어요"
-          description={'링크가 바뀌었거나 잘못 입력됐을 수 있어요.\n초대한 분에게 새 링크를 요청해 주세요.'}
+          description={'링크가 바뀌었거나, 출발일이 지나 지워졌을 수 있어요.\n초대한 분에게 새 링크를 요청해 주세요.'}
         >
           <Button onClick={() => navigate('/home')}>SeatMe 홈으로</Button>
         </StatusMessage>

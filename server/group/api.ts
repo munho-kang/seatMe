@@ -1,5 +1,6 @@
-import type { Env } from '../config.ts'
+import type { D1, Env } from '../config.ts'
 import { validDay } from '../flight/flights.ts'
+import { kst } from '../kst.ts'
 import { validProfile } from '../profile/api.ts'
 import type { Preferences } from '../recommend/scorer.ts'
 import { sunOf } from '../recommend/sun.ts'
@@ -28,6 +29,7 @@ import { type Bundle, findBundles, SEATING_MODES, type SeatingMode } from './bun
  * 입력을 마친 사람(2명 이상)으로 BEST 3를 다시 계산해 group.analysis에 둔다. 2명보다 적으면 null.
  * 대표자가 확정하면(closed) 결과가 고정된다: 새 참여는 409 CLOSED, 선호 수정은 409 CLOSED. 앉는 방식 변경 · 내보내기는 다시 계산한다.
  * 계산은 바꿀 때만 하고 조회(GET, 화면이 4초마다 부른다)는 저장한 결과를 읽기만 한다.
+ * 이름 · 취향이 계속 남지 않게, 출발일이 지난 그룹은 날마다 purgeGroups가 지운다 (개인정보 처리방침 2번에 적은 약속).
  * group 모양은 view() 주석. 참여 열쇠는 어떤 답에도 남의 것이 나가지 않는다.
  * ponytail: 그룹 하나를 통째로 읽고 쓴다. 두 사람이 같은 순간에 참여하면 한 명이 빠질 수 있다 (참여 화면이 실패를 알려 다시 누르면 된다).
  * 몰리는 일이 생기면 참여자를 D1 표의 행으로 나눈다.
@@ -147,6 +149,17 @@ export async function groupApi(request: Request, env: Env, now: number): Promise
     return save()
   }
   return error(405, 'METHOD_NOT_ALLOWED')
+}
+
+/**
+ * 출발일이 지난 그룹과 그 초대 링크를 지운다. 날마다 한국 시각 0시 10분에 돈다 (wrangler.jsonc의 crons → index.ts scheduled).
+ * 초대 링크는 그룹을 보고 찾으므로 먼저 지운다. 중간에 끊겨도 다음 날 다시 돌면 남은 것이 지워진다.
+ */
+export async function purgeGroups(db: D1, now: number): Promise<void> {
+  const today = kst(now).slice(0, 10)
+  const past = "key LIKE 'group:%' AND json_extract(value, '$.flight.date') < ?"
+  await db.prepare(`DELETE FROM kv WHERE key LIKE 'invite:%' AND value IN (SELECT substr(key, 7) FROM kv WHERE ${past})`).bind(today).run()
+  await db.prepare(`DELETE FROM kv WHERE ${past}`).bind(today).run()
 }
 
 /** 입력을 마친 사람(2명 이상)으로 BEST 3를 다시 계산한다. 2명보다 적으면 결과를 지운다. */
