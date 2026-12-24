@@ -1,8 +1,8 @@
 // 함께 좌석 찾기. 서버 /api/groups의 그룹을 화면 모양으로 바꾸고, 창구를 부른다 (규칙은 server/group/api.ts 머리 주석).
 // 로그인 없이 쓴다: 만들거나 참여할 때 받은 참여 열쇠를 이 기기(localStorage)에 그룹마다 두고 X-Group-Token으로 보낸다
 import { useCallback, useEffect, useState } from 'react'
-import { won } from './fare'
-import { AIRPORT_NAMES, type AirportCode } from './flights'
+import { won } from './fare.ts'
+import { AIRPORT_NAMES, type AirportCode } from './flights.ts'
 import type { SeatProfile } from './seatProfile'
 
 export type SeatingMode = 'side' | 'aisle' | 'front-back'
@@ -215,7 +215,8 @@ export function inviteUrl(group: Group) {
 
 // ── 참여 열쇠 ──
 
-const tokenKey = (id: string) => `seatme.group.${id}`
+const TOKEN_PREFIX = 'seatme.group.'
+const tokenKey = (id: string) => TOKEN_PREFIX + id
 
 export function groupToken(id: string) {
   try {
@@ -282,6 +283,60 @@ export const removeMember = async (id: string, memberId: string): Promise<Group>
   (await call('DELETE', id, `/members/${memberId}`)).group
 export const analyzeGroup = async (id: string): Promise<Group> => (await call('POST', id, '/analyze')).group
 export const reopenGroup = async (id: string): Promise<Group> => (await call('POST', id, '/reopen')).group
+
+// ── 홈의 "진행 중인 함께 찾기" ──
+
+// 출발일이 지났거나, 내보내졌거나, 없어진 그룹의 id 목록. 홈을 열 때마다 다시 묻지 않으려고 적어 둔다 (참여 열쇠는 남긴다)
+const FINISHED_KEY = 'seatme.finishedGroups'
+
+function finishedIds(): string[] {
+  try {
+    const ids = JSON.parse(localStorage.getItem(FINISHED_KEY) ?? '[]')
+    return Array.isArray(ids) ? ids : []
+  } catch {
+    return []
+  }
+}
+
+function joinedIds(): string[] {
+  try {
+    return Object.keys(localStorage)
+      .filter((key) => key.startsWith(TOKEN_PREFIX))
+      .map((key) => key.slice(TOKEN_PREFIX.length))
+  } catch {
+    return []
+  }
+}
+
+// 이 기기로 만들거나 참여한 그룹 중 아직 출발일이 지나지 않은 것 (출발이 이른 순).
+// 못 불러온 그룹은 이번에만 뺀다. today는 한국 시각 'YYYY-MM-DD'
+export async function getActiveGroups(today: string): Promise<Group[]> {
+  const finished = finishedIds()
+  const ended: string[] = []
+  const found = await Promise.all(
+    joinedIds()
+      .filter((id) => !finished.includes(id))
+      .map(async (id) => {
+        try {
+          const group = await getGroup(id)
+          if (group.me && group.flight.date >= today) return group
+          ended.push(id)
+        } catch (error) {
+          if (error instanceof GroupError && error.status === 404) ended.push(id)
+        }
+        return null
+      }),
+  )
+  if (ended.length > 0) {
+    try {
+      localStorage.setItem(FINISHED_KEY, JSON.stringify([...finished, ...ended]))
+    } catch {
+      // 적어 두지 못하면 다음에 다시 물을 뿐이다
+    }
+  }
+  const when = ({ flight }: Group) => `${flight.date} ${flight.dep}`
+  return found.filter((group) => group !== null).sort((a, b) => when(a).localeCompare(when(b)))
+}
 
 // 그룹을 불러온다. pollMs가 있으면 그 간격으로 다시 불러온다 (대기실 · 입력 완료 화면이 다른 사람의 입력을 본다).
 // group이 undefined면 불러오는 중, error가 있으면 실패 (404면 'GROUP_NOT_FOUND')

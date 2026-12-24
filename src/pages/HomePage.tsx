@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { getBookingLink } from '../booking'
 import { AIRPORT_NAMES, formatPassengers } from '../flights'
+import { describeFlight, getActiveGroups, type Group } from '../group'
 import { frequentTrip, frequentTripUrl, getSearchHistory, kstToday, removeSearch, splitTrips, TIME_BAND_LABEL, tripParams } from '../searchHistory'
 import type { SearchRecord } from '../../server/history/rules'
 import TabBar from '../components/TabBar'
@@ -20,9 +21,24 @@ function recentParams({ from, to, date, returnDate, passengers }: SearchRecord) 
   return params
 }
 
+// 함께 찾기 카드의 상태 한 줄. 문구는 임시다 (디자인 확인)
+function groupState({ closed, me, members }: Group) {
+  if (closed) return '자리를 확정했어요'
+  const count = `${members.length}명 참여 중 · 입력 완료 ${members.filter((member) => member.isDone).length}/${members.length}`
+  return me?.prefs ? count : `${count} · 내 선호 입력 전`
+}
+
 function HomePage() {
   const [history, setHistory] = useState(getSearchHistory)
+  const [groups, setGroups] = useState<Group[]>([])
   const today = kstToday()
+  useEffect(() => {
+    let isOpen = true
+    getActiveGroups(today).then((found) => isOpen && setGroups(found))
+    return () => {
+      isOpen = false
+    }
+  }, [today])
   const recent = history.searches[0]
   const trip = splitTrips(history.trips, today).upcoming[0]
   const bookingUrl = trip && getBookingLink(tripParams(trip))?.url
@@ -42,6 +58,22 @@ function HomePage() {
             항공편 찾기 &gt;
           </Link>
         </section>
+
+        {groups.map((group) => (
+          <section key={group.id} className="home-card home-card--group">
+            <h2 className="home-card-label">진행 중인 함께 찾기</h2>
+            <p className="home-recent-route">
+              {describeFlight(group.flight).route} · {mdw(group.flight.date)} {group.flight.dep}
+            </p>
+            <p className="home-card-desc">
+              {group.flight.airline} {group.flight.flight} · {groupState(group)}
+            </p>
+            {/* 참여자가 열면 대기실이 참여자 화면으로 보내지만, 뒤로 가기가 깔끔하게 바로 간다 */}
+            <Link to={`${group.me?.isHost ? '/group' : '/group/sent'}?g=${group.id}`} className="text-link summary-card-link">
+              그룹으로 돌아가기 &gt;
+            </Link>
+          </section>
+        ))}
 
         <section className="summary-card info-card--green">
           <h2 className="summary-card-title">내 Seat Profile</h2>
