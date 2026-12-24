@@ -1,5 +1,6 @@
 // 함께 좌석 찾기 화면들이 함께 쓰는 UI
 import { useState, type ReactNode } from 'react'
+import { useNavigate } from 'react-router'
 import copyIcon from '../assets/icon-copy.svg'
 import downIcon from '../assets/icon-down.svg'
 import externalIcon from '../assets/icon-external.svg'
@@ -344,6 +345,7 @@ export function BundleCard({
 
 // 화면 전체 상태 (불러오는 중 · 없는 그룹 · 실패). 그룹 화면들이 같이 쓴다
 export function GroupStatus({ error, onRetry }: { error?: string; onRetry: () => void }) {
+  const navigate = useNavigate()
   return (
     <main className="screen">
       <p className="logo">SeatME</p>
@@ -358,6 +360,9 @@ export function GroupStatus({ error, onRetry }: { error?: string; onRetry: () =>
             {error === 'GROUP_NOT_FOUND' ? '링크가 맞는지 확인해 주세요.' : '인터넷 연결을 확인한 뒤 다시 시도해 주세요.'}
           </p>
           {error !== 'GROUP_NOT_FOUND' && <Button onClick={onRetry}>다시 시도</Button>}
+          <Button variant={error === 'GROUP_NOT_FOUND' ? 'primary' : 'outline'} onClick={() => navigate('/home')}>
+            SeatMe 홈으로
+          </Button>
         </div>
       )}
     </main>
