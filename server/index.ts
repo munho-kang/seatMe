@@ -2,7 +2,7 @@ import { emailLogin, resetPassword, sendCode, signup, withdraw } from './auth/em
 import { logout, naverCallback, naverLogin } from './auth/naver.ts'
 import { d1Store, type Env, redact } from './config.ts'
 import { flightsApi } from './flight/flights.ts'
-import { groupApi } from './group/api.ts'
+import { groupApi, purgeGroups } from './group/api.ts'
 import { historyApi } from './history/api.ts'
 import { profileApi } from './profile/api.ts'
 import { recommendApi } from './recommend/api.ts'
@@ -64,4 +64,10 @@ function decode(segment: string): string | null {
 }
 
 // 배포 · npm run server에서는 D1(DB)을 보관함으로 쓴다. 테스트는 handle에 Map 보관함을 바로 넣는다
-export default { fetch: (request: Request, env: Env) => handle(request, env.DB ? { ...env, PROFILES: d1Store(env.DB) } : env) }
+export default {
+  fetch: (request: Request, env: Env) => handle(request, env.DB ? { ...env, PROFILES: d1Store(env.DB) } : env),
+  // 날마다 한 번 (wrangler.jsonc의 crons): 출발일이 지난 함께 찾기 그룹을 지운다
+  scheduled: async (event: { scheduledTime: number }, env: Env) => {
+    if (env.DB) await purgeGroups(env.DB, event.scheduledTime)
+  },
+}

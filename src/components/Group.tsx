@@ -357,7 +357,7 @@ export function GroupStatus({ error, onRetry }: { error?: string; onRetry: () =>
         <div className="group-status-plain">
           <p className="sheet-lead">{error === 'GROUP_NOT_FOUND' ? '그룹을 찾을 수 없어요' : '그룹을 불러오지 못했어요'}</p>
           <p className="sheet-lead-desc">
-            {error === 'GROUP_NOT_FOUND' ? '링크가 맞는지 확인해 주세요.' : '인터넷 연결을 확인한 뒤 다시 시도해 주세요.'}
+            {error === 'GROUP_NOT_FOUND' ? '링크가 맞는지 확인해 주세요. 출발일이 지난 그룹은 자동으로 지워져요.' : '인터넷 연결을 확인한 뒤 다시 시도해 주세요.'}
           </p>
           {error !== 'GROUP_NOT_FOUND' && <Button onClick={onRetry}>다시 시도</Button>}
           <Button variant={error === 'GROUP_NOT_FOUND' ? 'primary' : 'outline'} onClick={() => navigate('/home')}>

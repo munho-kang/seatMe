@@ -19,7 +19,7 @@ export type Env = {
 type Store = {
   get(key: string): Promise<string | null>; put(key: string, value: string): Promise<unknown>; delete(key: string): Promise<unknown>
 }
-type D1 = { prepare(sql: string): { bind(...values: string[]): { first(column: string): Promise<unknown>; run(): Promise<unknown> } } }
+export type D1 = { prepare(sql: string): { bind(...values: string[]): { first(column: string): Promise<unknown>; run(): Promise<unknown> } } }
 
 /**
  * D1 표 kv(열쇠 → 값, migrations/0001_kv.sql) 하나를 열쇠-값 보관함처럼 쓴다.
