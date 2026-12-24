@@ -158,6 +158,12 @@ async function putProfile(profile: SeatProfile) {
   }
 }
 
+// 좌석을 비교할 기준이 하나라도 있는가. 전부 "신경 안 씀"(1) · "상관없어요"면 서버 가중치(server/recommend/scorer.ts)가
+// 모두 0이라 모든 좌석이 100점이 된다
+export function hasCriteria({ seatPosition, ...levels }: SeatProfile) {
+  return seatPosition !== 'any' || Object.values(levels).some((level) => level > 1)
+}
+
 // 화면에 보여 주는 취향 요약 한 줄 (홈 · 항공편 검색 · 여행 설정). 예: "창가 선호 · 햇빛 5 · 조용함 4 · 흔들림 4"
 export function describeSeatProfile({ seatPosition, sunlight, quietness, turbulence } = getSeatProfile()) {
   return `${SEAT_POSITION_SHORT[seatPosition]} · 햇빛 ${sunlight} · 조용함 ${quietness} · 흔들림 ${turbulence}`

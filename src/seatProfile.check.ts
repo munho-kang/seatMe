@@ -1,5 +1,5 @@
 // 저장된 Seat Profile 읽기 확인. `npm test`로 돌린다. 틀리면 오류를 내고 멈춘다
-import { describeSeatProfile, parseSeatProfile } from './seatProfile.ts'
+import { describeSeatProfile, hasCriteria, parseSeatProfile } from './seatProfile.ts'
 
 function check(actual: unknown, expected: unknown) {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -24,5 +24,12 @@ check(parseSeatProfile(JSON.stringify({ ...saved, seatPosition: 'middle', sunlig
 // 요약 한 줄은 저장된 값을 그대로 보여 준다
 check(describeSeatProfile(parseSeatProfile(null)), '창가 선호 · 햇빛 5 · 조용함 4 · 흔들림 4')
 check(describeSeatProfile(parseSeatProfile(JSON.stringify(saved))), '항상 통로 · 햇빛 1 · 조용함 2 · 흔들림 3')
+
+// 좌석을 비교할 기준이 하나라도 있는가. 전부 "신경 안 씀" · "상관없어요"면 모든 좌석이 100점이라 추천하지 않는다
+const none = { seatPosition: 'any', sunlight: 1, quietness: 1, turbulence: 1, quickExit: 1, view: 1 } as const
+check(hasCriteria(none), false)
+check(hasCriteria({ ...none, seatPosition: 'prefer-aisle' }), true)
+for (const key of ['sunlight', 'quietness', 'turbulence', 'quickExit', 'view']) check(hasCriteria({ ...none, [key]: 2 }), true)
+check(hasCriteria(parseSeatProfile(null)), true)
 
 console.log('seatProfile 확인 통과')
