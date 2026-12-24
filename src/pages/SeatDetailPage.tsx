@@ -5,7 +5,7 @@ import Button from '../components/Button'
 import RecommendStatus from '../components/RecommendStatus'
 import { seatFeeLine } from '../fare'
 import TabBar from '../components/TabBar'
-import { getSeatProfile } from '../seatProfile'
+import { wantedSide } from '../seatProfile'
 import { findSeat, useRecommendation, type ScoreItem } from '../recommend'
 import { legLabel, otherLeg, swapLeg } from '../roundTrip'
 import { seatMapUrl, type SeatMap } from '../seatMap'
@@ -60,7 +60,7 @@ function SeatDetailPage() {
   }
 
   const seat = detail.seat
-  const wantedSide = getSeatProfile().seatPosition.endsWith('window') ? '창가' : '통로'
+  const side = wantedSide(searchParams)
   const leg = legLabel(searchParams)
   const isReturn = searchParams.get('leg') === 'return'
   const outboundSeat = isReturn ? other?.get('seat') : null
@@ -97,7 +97,7 @@ function SeatDetailPage() {
           <h2>{isTop ? '추천 이유' : '잘 맞는 점'}</h2>
           {detail.features.length === 0 && <p>특별히 두드러지는 조건은 없어요</p>}
           {detail.features.map((feature) => (
-            <p key={feature}>✓ {feature === 'position' ? `원하던 ${wantedSide} 자리예요` : REASONS[feature]}</p>
+            <p key={feature}>✓ {feature === 'position' ? `원하던 ${side} 자리예요` : REASONS[feature]}</p>
           ))}
         </section>
         <section className="info-box info-box--yellow">
@@ -106,7 +106,7 @@ function SeatDetailPage() {
             {detail.tradeoff === null
               ? '특별히 아쉬운 점이 없어요.'
               : detail.tradeoff === 'position'
-                ? `원하던 ${wantedSide} 자리가 아니에요.`
+                ? `원하던 ${side} 자리가 아니에요.`
                 : TRADEOFFS[detail.tradeoff]}
           </p>
         </section>

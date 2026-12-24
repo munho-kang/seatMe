@@ -183,6 +183,21 @@ export function getTripProfile(searchParams: URLSearchParams) {
   return text === null ? getSeatProfile() : parseSeatProfile(text)
 }
 
+// 추천 이유에 적는 원하던 쪽. 점수를 계산한 취향과 같아야 한다 (src/recommend.ts도 getTripProfile을 쓴다)
+export function wantedSide(searchParams: URLSearchParams) {
+  return getTripProfile(searchParams).seatPosition.endsWith('window') ? '창가' : '통로'
+}
+
+// 추천 화면 위쪽에 어느 취향으로 계산했는지 적는 말
+export function profileCaption(searchParams: URLSearchParams) {
+  return searchParams.has(TRIP_PROFILE_PARAM) ? '이번 여행 취향 반영' : '평소 취향 반영'
+}
+
+// 분석 화면(분석 중 · 실패)에 어느 취향으로 계산하는지 적는 말
+export function profileBasis(searchParams: URLSearchParams) {
+  return searchParams.has(TRIP_PROFILE_PARAM) ? '이번 여행 취향 기준' : '내 Seat Profile 기준'
+}
+
 export function withTripProfile(path: string, profile: SeatProfile) {
   const url = new URL(path, window.location.origin)
   url.searchParams.set(TRIP_PROFILE_PARAM, JSON.stringify(profile))

@@ -8,6 +8,7 @@ import TabBar from '../components/TabBar'
 import { getRouteTitle } from '../flights'
 import { fetchRecommendation } from '../recommend'
 import { otherLeg } from '../roundTrip'
+import { profileBasis } from '../seatProfile'
 import { isSimple } from '../simple'
 
 // 서버 계산은 순식간이라, 분석 애니메이션이 번쩍하고 끝나지 않게 하는 최소 표시 시간 (임시, 디자인 확인)
@@ -64,7 +65,7 @@ function SeatAnalysisPage() {
 
         <div className="route-summary">
           <p className="route-summary-route">{route}</p>
-          <p className="route-summary-detail">내 Seat Profile 기준</p>
+          <p className="route-summary-detail">{profileBasis(searchParams)}</p>
         </div>
 
         <StatusMessage icon={alertIcon} title="좌석을 분석하지 못했어요" description="잠시 후 다시 시도해 주세요">
@@ -86,6 +87,7 @@ function SeatAnalysisPage() {
     <SeatAnalysis
       status={status}
       route={route}
+      basis={profileBasis(searchParams)}
       onComplete={handleComplete}
       onCancel={handleBack}
       onError={handleError}

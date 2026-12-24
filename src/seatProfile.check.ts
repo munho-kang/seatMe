@@ -1,5 +1,5 @@
 // 저장된 Seat Profile 읽기 확인. `npm test`로 돌린다. 틀리면 오류를 내고 멈춘다
-import { describeSeatProfile, hasCriteria, parseSeatProfile } from './seatProfile.ts'
+import { describeSeatProfile, hasCriteria, parseSeatProfile, profileBasis, profileCaption, wantedSide } from './seatProfile.ts'
 
 function check(actual: unknown, expected: unknown) {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -31,5 +31,17 @@ check(hasCriteria(none), false)
 check(hasCriteria({ ...none, seatPosition: 'prefer-aisle' }), true)
 for (const key of ['sunlight', 'quietness', 'turbulence', 'quickExit', 'view']) check(hasCriteria({ ...none, [key]: 2 }), true)
 check(hasCriteria(parseSeatProfile(null)), true)
+
+// 추천 설명은 점수와 같은 취향을 읽는다: 주소에 이번 여행 취향(?trip=)이 있으면 그것, 없으면 저장된 취향(여기서는 기본값 = 창가)
+const usual = new URLSearchParams()
+const aisleTrip = new URLSearchParams({ trip: JSON.stringify(saved) })
+const windowTrip = new URLSearchParams({ trip: JSON.stringify({ ...saved, seatPosition: 'always-window' }) })
+check(wantedSide(usual), '창가')
+check(wantedSide(aisleTrip), '통로')
+check(wantedSide(windowTrip), '창가')
+check(profileCaption(usual), '평소 취향 반영')
+check(profileCaption(aisleTrip), '이번 여행 취향 반영')
+check(profileBasis(usual), '내 Seat Profile 기준')
+check(profileBasis(aisleTrip), '이번 여행 취향 기준')
 
 console.log('seatProfile 확인 통과')
