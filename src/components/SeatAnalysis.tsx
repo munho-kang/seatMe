@@ -15,12 +15,13 @@ const STEPS = ['햇빛 방향 확인', '조용한 좌석 확인', '흔들림 적
 type SeatAnalysisProps = {
   status: SeatAnalysisStatus
   route: string
+  basis: string
   onComplete: () => void
   onCancel: () => void
   onError: () => void
 }
 
-function SeatAnalysis({ status, route, onComplete, onCancel, onError }: SeatAnalysisProps) {
+function SeatAnalysis({ status, route, basis, onComplete, onCancel, onError }: SeatAnalysisProps) {
   const [rowMoves, setRowMoves] = useState(0)
   const activeRow = rowMoves % ROW_COUNT
   const activeStep = Math.min(Math.floor(rowMoves / ROW_MOVES_PER_STEP), STEPS.length - 1)
@@ -59,7 +60,7 @@ function SeatAnalysis({ status, route, onComplete, onCancel, onError }: SeatAnal
           <p role="status" className="analysis-title">
             좌석을 분석하고 있어요
           </p>
-          <p>{route} · 내 Seat Profile 기준</p>
+          <p>{route} · {basis}</p>
         </div>
 
         <ul className="analysis-steps">

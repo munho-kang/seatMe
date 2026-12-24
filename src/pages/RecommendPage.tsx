@@ -6,7 +6,7 @@ import SelectableCard from '../components/SelectableCard'
 import TabBar from '../components/TabBar'
 import { seatFeeShort } from '../fare'
 import { getRouteTitle } from '../flights'
-import { accountNickname, getSeatProfile } from '../seatProfile'
+import { accountNickname, profileCaption, wantedSide } from '../seatProfile'
 import { useRecommendation, type ScoreItem } from '../recommend'
 import { legLabel } from '../roundTrip'
 import { isSimple } from '../simple'
@@ -46,7 +46,7 @@ function RecommendPage() {
   // 잘 맞는 조건만 적으면 세 장의 글자가 똑같아진다. 배치도를 못 받으면(null) 그 두 줄만 뺀다
   const seatMapId = recommendation?.seatMapId
   const { data: seatMap } = useJson<SeatMap>(seatMapId ? seatMapUrl(seatMapId, searchParams) : null)
-  const wantedSide = getSeatProfile().seatPosition.endsWith('window') ? '창가' : '통로'
+  const side = wantedSide(searchParams)
   // 왕복이면 어느 편의 추천인지 적는다 (가는 편 좌석을 고른 뒤 같은 화면이 오는 편으로 한 번 더 열린다)
   const leg = legLabel(searchParams)
 
@@ -65,7 +65,8 @@ function RecommendPage() {
         </p>
         <h1 className="screen-title screen-title--route">{accountNickname() ? `${accountNickname()}님에게` : '나에게'} 잘 맞는 좌석</h1>
         <p className="screen-caption recommend-caption">
-          {leg && `${leg} · ${getRouteTitle(searchParams)} · `}평소 취향 반영
+          {leg && `${leg} · ${getRouteTitle(searchParams)} · `}
+          {profileCaption(searchParams)}
         </p>
         {/* 기상청 예보 한 줄. 점수에는 들어가지 않는 보조 설명이다. 자리와 모양은 임시다 (디자인 확인) */}
         {recommendation?.weatherNote && <p className="screen-caption recommend-weather">{recommendation.weatherNote}</p>}
@@ -94,7 +95,7 @@ function RecommendPage() {
                 <span className="recommend-card-spot">{spot ? `${spot.side} · 앞에서 ${spot.nth}번째 줄` : '\u00a0'}</span>
               )}
               <span className="recommend-card-features">
-                {item.features.map((feature) => (feature === 'position' ? wantedSide : FEATURE_LABELS[feature])).join(' · ') ||
+                {item.features.map((feature) => (feature === 'position' ? side : FEATURE_LABELS[feature])).join(' · ') ||
                   '두드러지는 조건 없음'}
               </span>
               <span className="recommend-card-tradeoff">
@@ -102,7 +103,7 @@ function RecommendPage() {
                 {item.tradeoff === null
                   ? '특별히 없어요'
                   : item.tradeoff === 'position'
-                    ? `${wantedSide}가 아니에요`
+                    ? `${side}가 아니에요`
                     : TRADEOFF_LABELS[item.tradeoff]}
               </span>
               {seatMap !== null && (
