@@ -84,6 +84,7 @@
 }
 
 .button--pill.button--primary:disabled,
+.button--md.button--primary:disabled,
 .button--lg.button--primary:disabled {
   background: var(--color-surface-muted);
   color: var(--color-primary);

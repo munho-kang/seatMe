@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import CriteriaGate from './components/CriteriaGate'
 import LandingPage from './pages/LandingPage'
 import VersionChoicePage from './pages/VersionChoicePage'
 import LoginPage from './pages/LoginPage'
@@ -43,11 +44,14 @@ function App() {
         <Route path="/flight" element={<FlightSearchPage />} />
         <Route path="/flight/results" element={<FlightResultsPage />} />
         <Route path="/flight/trip" element={<TripSettingPage />} />
-        <Route path="/recommend/analyzing" element={<SeatAnalysisPage />} />
-        <Route path="/recommend" element={<RecommendPage />} />
-        <Route path="/recommend/compare" element={<ComparePage />} />
-        <Route path="/recommend/map" element={<SeatMapPage />} />
-        <Route path="/recommend/seat" element={<SeatDetailPage />} />
+        {/* 취향에 기준이 하나도 없으면 아래 화면 대신 "취향을 골라 주세요"를 보여 준다 */}
+        <Route element={<CriteriaGate />}>
+          <Route path="/recommend/analyzing" element={<SeatAnalysisPage />} />
+          <Route path="/recommend" element={<RecommendPage />} />
+          <Route path="/recommend/compare" element={<ComparePage />} />
+          <Route path="/recommend/map" element={<SeatMapPage />} />
+          <Route path="/recommend/seat" element={<SeatDetailPage />} />
+        </Route>
         <Route path="/trips" element={<MyTripsPage />} />
         <Route path="/my" element={<MyPage />} />
         <Route path="/my/profile" element={<SeatProfileEditPage />} />

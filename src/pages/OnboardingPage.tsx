@@ -45,11 +45,12 @@ function OnboardingPage() {
 
   const priorities = SENSITIVITY_ITEMS.toSorted((a, b) => (sensitivity[b.key] ?? 0) - (sensitivity[a.key] ?? 0))
 
-  // 고른 값을 Seat Profile로 저장한다. 고르지 않고 넘긴 질문은 "신경 안 씀"(1) · "상관없어요"로 둔다
-  // (바로 위 우선 순위 화면도 고르지 않은 항목을 맨 아래 · 빈 막대로 보여 준다)
+  const unansweredCount = SENSITIVITY_ITEMS.filter((item) => sensitivity[item.key] === undefined).length
+
+  // 고른 값을 Seat Profile로 저장한다. 다 골라야 "다음"이 눌리니 여기서는 빈 칸이 없다
   function handleFinish() {
-    const unanswered = { sunlight: 1, quietness: 1, turbulence: 1, quickExit: 1, view: 1 }
-    saveSeatProfile({ seatPosition: seatPosition ?? 'any', ...unanswered, ...sensitivity })
+    if (!seatPosition || unansweredCount > 0) return
+    saveSeatProfile({ seatPosition, ...(sensitivity as Record<SensitivityKey, number>) })
     navigate(back ?? '/home')
   }
 
@@ -110,7 +111,7 @@ function OnboardingPage() {
           <button type="button" className="text-link onboarding-prev" onClick={() => (back ? navigate(-1) : setStep(0))}>
             이전
           </button>
-          <Button size="md" onClick={() => setStep(2)}>
+          <Button size="md" onClick={() => setStep(2)} disabled={!seatPosition}>
             다음
           </Button>
         </footer>
@@ -143,7 +144,11 @@ function OnboardingPage() {
           <button type="button" className="text-link onboarding-prev" onClick={() => setStep(1)}>
             이전
           </button>
-          <Button size="md" onClick={() => setStep(3)}>
+          {/* "다음"이 왜 잠겨 있는지 알린다. 문구는 임시다 (디자인 확인) */}
+          <p className="onboarding-caption" role="status">
+            {unansweredCount > 0 && `${unansweredCount}개 더 골라 주세요`}
+          </p>
+          <Button size="md" onClick={() => setStep(3)} disabled={unansweredCount > 0}>
             다음
           </Button>
         </footer>
