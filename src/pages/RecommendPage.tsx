@@ -4,6 +4,7 @@ import Button from '../components/Button'
 import RecommendStatus from '../components/RecommendStatus'
 import SelectableCard from '../components/SelectableCard'
 import TabBar from '../components/TabBar'
+import { seatCount } from '../booking'
 import { seatFeeShort } from '../fare'
 import { getRouteTitle } from '../flights'
 import { accountNickname, profileCaption, wantedSide } from '../seatProfile'
@@ -49,6 +50,7 @@ function RecommendPage() {
   const side = wantedSide(searchParams)
   // 왕복이면 어느 편의 추천인지 적는다 (가는 편 좌석을 고른 뒤 같은 화면이 오는 편으로 한 번 더 열린다)
   const leg = legLabel(searchParams)
+  const people = seatCount(searchParams)
 
   function handleSelect(seat: string) {
     const params = new URLSearchParams(searchParams)
@@ -73,6 +75,18 @@ function RecommendPage() {
       </header>
 
       {!recommendation && <RecommendStatus isFailed={recommendation === null} />}
+
+      {/* 이 화면의 추천은 늘 한 사람 기준이다. 둘 이상이면 알리고 함께 찾기로 이어 준다 (간략화는 여행 설정을 건너뛰어 여기가 유일한 길이다).
+          문구와 모양은 임시다 (디자인 확인) */}
+      {recommendation && people > 1 && (
+        <section className="recommend-together">
+          <p className="recommend-together-title">한 사람 기준 추천이에요</p>
+          <p className="recommend-together-desc">{people}명이 붙어 앉을 자리는 함께 찾기에서 볼 수 있어요</p>
+          <Button size="sm" variant="tonal" onClick={() => navigate(`/flight/trip?${searchParams}`, { state: { together: true } })}>
+            함께 앉을 자리 찾기
+          </Button>
+        </section>
+      )}
 
       <div className="recommend-list">
         {recommendation?.seats.map((item) => {

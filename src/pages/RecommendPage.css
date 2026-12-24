@@ -13,6 +13,28 @@
   line-height: 1.4;
 }
 
+/* 2명 이상일 때: 한 사람 기준이라는 안내 + 함께 찾기 버튼 */
+.recommend-together {
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-box);
+  background: var(--color-surface);
+}
+
+.recommend-together-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text-strong);
+}
+
+.recommend-together-desc {
+  margin: 4px 0 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--color-text-sub);
+}
+
 .recommend-list {
   display: flex;
   flex-direction: column;
