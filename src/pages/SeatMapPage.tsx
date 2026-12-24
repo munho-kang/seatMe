@@ -1,6 +1,7 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import alertIcon from '../assets/icon-alert-large.svg'
+import chevronIcon from '../assets/icon-chevron-down.svg'
 import planeIcon from '../assets/icon-plane-large.svg'
 import BackButton from '../components/BackButton'
 import { BookingButton, BookingGuide } from '../components/Booking'
@@ -24,6 +25,10 @@ function SeatPlan({ seatMap }: { seatMap: SeatMap }) {
   const [searchParams, setSearchParams] = useSearchParams()
   // 정보를 보려고 누른 좌석. 추천 좌석 선택(URL의 seat)과 따로 둔다
   const [viewedSeat, setViewedSeat] = useState<string>()
+  // 아래 칸은 좌석맵을 덜 가리게 접어 둔다. 한 번 펼치면 다른 좌석을 눌러도 펼친 채로 둔다
+  const [isInfoOpen, setIsInfoOpen] = useState(false)
+  const selectedSeatRef = useRef<HTMLButtonElement>(null)
+  const hasScrolled = useRef(false)
 
   const seats = new Map(seatMap.seats.map((seat) => [seat.seat, seat]))
   // 추천 TOP 3. 주소의 seatMap으로 계산하니 다른 배치를 고르면 그 배치로 다시 계산된다.
@@ -40,6 +45,13 @@ function SeatPlan({ seatMap }: { seatMap: SeatMap }) {
   const seatInfo = viewed && describeSeat(viewed)
   const wingCaption = getWingCaption(seatMap.seats)
   const hasExitSeat = seatMap.seats.some((seat) => seat.exitRow)
+
+  // 처음 열 때 한 번만 추천 좌석이 있는 줄로 내려간다. 추천이 늦게 와서 이미 다른 좌석을 눌렀으면 움직이지 않는다
+  useEffect(() => {
+    if (hasScrolled.current || !selectedSeat) return
+    hasScrolled.current = true
+    if (!viewedSeat) selectedSeatRef.current?.scrollIntoView({ block: 'center' })
+  }, [selectedSeat, viewedSeat])
 
   function handleSeat(seat: string) {
     setViewedSeat(seat)
@@ -70,6 +82,7 @@ function SeatPlan({ seatMap }: { seatMap: SeatMap }) {
     return (
       <button
         key={key}
+        ref={seat.seat === selectedSeat ? selectedSeatRef : undefined}
         type="button"
         className={classes.filter(Boolean).join(' ')}
         aria-label={`${isRecommended ? '추천 좌석 ' : ''}${seat.seat}${seat.exitRow ? ' 비상구 좌석' : ''}`}
@@ -156,18 +169,34 @@ function SeatPlan({ seatMap }: { seatMap: SeatMap }) {
 
       {/* 좌석 정보 칸은 처음부터 자리를 차지한다 (좌석을 누른 뒤에 나타나면 방금 누른 좌석을 가린다) */}
       <footer className="screen-footer seat-map-footer">
-        <div className="seat-info" aria-live="polite">
+        <div className="seat-info">
           {viewed && seatInfo ? (
             <>
-              <p className="seat-info-title">
-                {simple && viewedItem ? rankTitle(viewedItem, recommendation?.seats.includes(viewedItem) ?? false) : viewed.seat}
-              </p>
-              <p>{seatInfo.facts.join(' · ')}</p>
-              <p>{seatFeeLine(viewed)}</p>
-              {seatInfo.unknowns.length > 0 && <p>항공사가 알려 주지 않은 정보: {seatInfo.unknowns.join(' · ')}</p>}
+              <button
+                type="button"
+                className="seat-info-toggle"
+                aria-expanded={isInfoOpen}
+                aria-controls="seat-info-details"
+                onClick={() => setIsInfoOpen(!isInfoOpen)}
+              >
+                <span className="seat-info-title" aria-live="polite">
+                  {viewedItem ? rankTitle(viewedItem, recommendation?.seats.includes(viewedItem) ?? false) : viewed.seat}
+                </span>
+                {/* 문구는 임시다 (디자인 확인) */}
+                <span className="seat-info-more">
+                  {isInfoOpen ? '접기' : '좌석 정보'}
+                  <img src={chevronIcon} alt="" width={6} height={11} />
+                </span>
+              </button>
+              <div id="seat-info-details" className="seat-info-details" hidden={!isInfoOpen}>
+                <p>{seatInfo.facts.join(' · ')}</p>
+                <p>{seatFeeLine(viewed)}</p>
+                {seatInfo.unknowns.length > 0 && <p>항공사가 알려 주지 않은 정보: {seatInfo.unknowns.join(' · ')}</p>}
+                {simple && viewedItem && <SimpleBookingGuide seat={viewedItem.seat} />}
+              </div>
             </>
           ) : (
-            <p>좌석을 누르면 좌석 정보를 볼 수 있어요</p>
+            <p className="seat-info-empty">좌석을 누르면 좌석 정보를 볼 수 있어요</p>
           )}
         </div>
         {simple ? (
@@ -180,50 +209,72 @@ function SeatPlan({ seatMap }: { seatMap: SeatMap }) {
   )
 }
 
-// 간략화: 좌석 상세 화면을 건너뛰니, 좌석맵 아래쪽이 예매 안내 · 버튼 · 왕복 이어 가기를 맡는다 (SeatDetailPage footer와 같은 규칙)
-function SimpleBooking({ seat, score }: { seat: string; score: number }) {
+// 간략화 왕복에서 오는 편을 고르는 중이면, 앞서 고른 가는 편의 주소와 좌석. 아니면 undefined
+function getOutbound(searchParams: URLSearchParams) {
+  const params = searchParams.get('leg') === 'return' ? otherLeg(searchParams) : null
+  const seat = params?.get('seat')
+  return params && seat ? { params, seat } : undefined
+}
+
+function FindOtherFlight() {
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
-  const other = otherLeg(searchParams)
-  // 다른 편 추천은 여기서만 읽는다 (기존 버전은 요청이 늘지 않는다)
-  const otherRecommendation = useRecommendation(other ?? searchParams)
-  const isReturn = searchParams.get('leg') === 'return'
-  const outboundSeat = isReturn ? other?.get('seat') : null
-  const leg = legLabel(searchParams)
-
-  if (other && !isReturn) {
-    const params = new URLSearchParams(searchParams)
-    params.set('seat', seat)
-    return <Button onClick={() => navigate(`/recommend?${swapLeg(params)}`)}>오는 편 좌석 고르기</Button>
-  }
-
-  // 예매 주소를 모르는 항공사면 안내 · 버튼 칸은 감추고, 막다른 화면이 되지 않게 다른 항공편 찾기만 둔다
-  const findOther = (
+  return (
     // 문구는 임시다 (디자인 확인)
     <button type="button" className="text-link" onClick={() => navigate(simpleStart(true))}>
       다른 항공편 찾기
     </button>
   )
-  if (!getBookingLink(searchParams)) return findOther
+}
 
+// 왕복 가는 편은 예매 대신 오는 편 고르기로 이어진다
+function isOutboundFirst(searchParams: URLSearchParams) {
+  return otherLeg(searchParams) !== null && searchParams.get('leg') !== 'return'
+}
+
+// 간략화: 펼쳤을 때만 보이는 예매 안내
+function SimpleBookingGuide({ seat }: { seat: string }) {
+  const [searchParams] = useSearchParams()
+  if (isOutboundFirst(searchParams) || !getBookingLink(searchParams)) return null
+  const outbound = getOutbound(searchParams)
   return (
     <div className="seat-map-booking">
-      {other && outboundSeat && <BookingGuide params={other} seat={outboundSeat} label="가는 편" />}
-      <BookingGuide params={searchParams} seat={seat} label={outboundSeat ? '오는 편' : null} />
+      {outbound && <BookingGuide params={outbound.params} seat={outbound.seat} label="가는 편" />}
+      <BookingGuide params={searchParams} seat={seat} label={outbound ? '오는 편' : null} />
       {/* 문구는 임시다 (디자인 확인) */}
       <p>빈 좌석인지는 항공사 화면에서 확인해 주세요</p>
-      <div className="seat-map-booking-buttons">
-        {other && outboundSeat && (
-          <BookingButton
-            params={other}
-            seat={outboundSeat}
-            score={findSeat(otherRecommendation, outboundSeat)?.score}
-            leg="가는 편"
-          />
-        )}
-        <BookingButton params={searchParams} seat={seat} score={score} leg={leg} />
-      </div>
-      {findOther}
+      <FindOtherFlight />
+    </div>
+  )
+}
+
+// 간략화: 좌석 상세 화면을 건너뛰니, 좌석맵 아래쪽이 예매 버튼 · 왕복 이어 가기를 맡는다 (SeatDetailPage footer와 같은 규칙)
+function SimpleBooking({ seat, score }: { seat: string; score: number }) {
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const outbound = getOutbound(searchParams)
+  // 다른 편 추천은 여기서만 읽는다 (기존 버전은 요청이 늘지 않는다)
+  const otherRecommendation = useRecommendation(otherLeg(searchParams) ?? searchParams)
+
+  if (isOutboundFirst(searchParams)) {
+    const params = new URLSearchParams(searchParams)
+    params.set('seat', seat)
+    return <Button onClick={() => navigate(`/recommend?${swapLeg(params)}`)}>오는 편 좌석 고르기</Button>
+  }
+
+  // 예매 주소를 모르는 항공사면 막다른 화면이 되지 않게 다른 항공편 찾기를 버튼 자리에 둔다
+  if (!getBookingLink(searchParams)) return <FindOtherFlight />
+
+  return (
+    <div className="seat-map-booking-buttons">
+      {outbound && (
+        <BookingButton
+          params={outbound.params}
+          seat={outbound.seat}
+          score={findSeat(otherRecommendation, outbound.seat)?.score}
+          leg="가는 편"
+        />
+      )}
+      <BookingButton params={searchParams} seat={seat} score={score} leg={legLabel(searchParams)} />
     </div>
   )
 }

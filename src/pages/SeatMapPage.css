@@ -140,6 +140,8 @@
   justify-content: center;
   min-width: 0;
   height: 30px;
+  /* 자동으로 내려갈 때 아래 칸(접힌 높이 약 105px + 탭바)에 가려진 부분은 빼고 가운데를 잡는다 */
+  scroll-margin-bottom: calc(var(--tab-bar-height) + 147px);
   padding: 0;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-seat);
@@ -206,14 +208,13 @@ button.seat {
 .seat-map-footer {
   position: sticky;
   bottom: calc(var(--tab-bar-height) + 42px);
-  gap: 10px;
+  gap: 8px;
+  /* 안쪽 여백으로 두면 투명한 자리가 그 아래 좌석을 못 누르게 막는다 */
+  margin-top: 24px;
+  padding-top: 0;
 }
 
 .seat-info {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 10px 14px;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-box);
   background: var(--color-surface);
@@ -221,6 +222,25 @@ button.seat {
   font-size: 10px;
   line-height: 1.5;
   color: var(--color-text-sub);
+}
+
+.seat-info-empty {
+  padding: 14px;
+}
+
+/* 접힌 칸: 좌석 번호 · 순위 · 점수 한 줄. 줄 전체가 눌린다 */
+.seat-info-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
 }
 
 .seat-info-title {
@@ -229,22 +249,46 @@ button.seat {
   color: var(--color-text);
 }
 
-/* 간략화: 예매 안내 칸. 붙박이 글자는 좌석맵 위에 뜨므로 흰 칸 안에 둔다 */
+.seat-info-more {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+}
+
+/* 화살표 그림은 오른쪽을 본다. 위로 펼쳐지는 칸이라 접혀 있으면 위, 펼치면 아래를 보게 돌린다 */
+.seat-info-more img {
+  transform: rotate(-90deg);
+}
+
+.seat-info-toggle[aria-expanded='true'] img {
+  transform: rotate(90deg);
+}
+
+/* 짧은 화면에서 펼쳐도 좌석맵이 남도록 높이를 막고 안에서 민다 */
+.seat-info-details {
+  max-height: 35dvh;
+  overflow-y: auto;
+  padding: 0 14px 12px;
+}
+
+.seat-info-details p + p {
+  margin-top: 3px;
+}
+
+/* 간략화: 펼친 칸 안의 예매 안내 */
 .seat-map-booking {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 6px;
-  padding: 10px 14px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-box);
-  background: var(--color-surface);
-  box-shadow: 0 2px 8px rgba(23, 28, 41, 0.08);
-  font-size: 10px;
-  line-height: 1.5;
-  color: var(--color-text-sub);
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border-light);
 }
 
-/* 두 편을 같이 적으면 굵은 줄이 길어 두 줄로 넘친다. 한 줄에 들어가게 줄인다 (한 줄이 좌석 줄 반만큼 좌석맵을 가린다) */
+/* 두 편을 같이 적으면 굵은 줄이 길어 두 줄로 넘친다. 한 줄에 들어가게 줄인다 */
 .seat-map-booking .booking-guide strong {
   font-size: 12px;
 }
@@ -254,12 +298,16 @@ button.seat {
   gap: 10px;
 }
 
-/* 간략화: 탭 줄이 없으니 바닥 가까이 붙여 좌석맵을 더 보여 준다 (왕복 오는 편은 예매 칸이 커서 짧은 화면에서 좁다) */
+/* 간략화: 탭 줄이 없으니 바닥 가까이 붙여 좌석맵을 더 보여 준다 */
 main:has(.tab-bar-off) .seat-map-footer {
   bottom: 12px;
 }
 
-/* 다른 항공편 찾기: 이 화면의 하나뿐인 출구라 글자 링크로 보이게 한다 (목록의 "가는 편만 추천받기"와 같은 모양). 글자만 눌린다 */
+main:has(.tab-bar-off) .seat {
+  scroll-margin-bottom: 117px;
+}
+
+/* 다른 항공편 찾기: 글자 링크로 보이게 한다 (목록의 "가는 편만 추천받기"와 같은 모양). 글자만 눌린다 */
 .seat-map-footer .text-link {
   align-self: center;
   font-size: 12px;
