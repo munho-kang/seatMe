@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import BackButton from '../components/BackButton'
 import Button from '../components/Button'
 import { InviteSheet, SeatingChips } from '../components/Group'
@@ -37,8 +37,10 @@ function TripSettingPage() {
   // 항공편 찾기에서 "이번 여행만 바꾸기"를 하고 왔으면 그 값이 주소에 있다
   const hasTripProfile = searchParams.has(TRIP_PROFILE_PARAM)
   const [profileMode, setProfileMode] = useState<ProfileMode | undefined>(hasTripProfile ? 'adjust' : undefined)
-  const [isGroup, setIsGroup] = useState(false)
-  const [openSheet, setOpenSheet] = useState<'start' | 'invite'>()
+  // 추천 화면의 "함께 앉을 자리 찾기"로 왔으면 함께 찾기 시트를 바로 열고, 닫으면 추천으로 돌아간다
+  const isFromRecommend = useLocation().state?.together === true
+  const [isGroup, setIsGroup] = useState(isFromRecommend)
+  const [openSheet, setOpenSheet] = useState<'start' | 'invite' | undefined>(isFromRecommend ? 'start' : undefined)
   const [seating, setSeating] = useState<SeatingMode>('side')
   // 함께 찾기: 대표자 이름 (일행에게 "○○님의 그룹"으로 보인다). 로그인했으면 닉네임을 미리 채운다
   const [hostName, setHostName] = useState(accountNickname() ?? '')
@@ -178,7 +180,7 @@ function TripSettingPage() {
       <TabBar />
 
       {openSheet === 'start' && (
-        <Sheet title="함께 좌석 찾기" variant="bottom" onClose={() => setOpenSheet(undefined)}>
+        <Sheet title="함께 좌석 찾기" variant="bottom" onClose={() => (isFromRecommend ? navigate(-1) : setOpenSheet(undefined))}>
           <div className="sheet-body">
             <p className="sheet-lead">일행과 함께 앉을 자리를 찾아요</p>
             <p className="sheet-lead-desc">각자 좌석 취향이 달라도 모두에게 맞는 좌석 묶음을 추천해요.</p>

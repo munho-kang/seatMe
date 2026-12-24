@@ -1,6 +1,6 @@
 // 예매 링크 · 안내 문구 확인. `npm test`로 돌린다. 틀리면 오류를 내고 멈춘다.
 // 기대하는 주소는 2026-11-14에 항공사 사이트에서 직접 열어 확인한 모양 그대로다
-import { getBookingGuide, getBookingLink, isBookable, parsePassengers } from './booking.ts'
+import { getBookingGuide, getBookingLink, isBookable, parsePassengers, seatCount } from './booking.ts'
 
 function check(actual: unknown, expected: unknown) {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -152,13 +152,23 @@ for (const extra of wrongValues) {
 check(getBookingLink(params('XX123')), undefined)
 check(getBookingLink(new URLSearchParams()), undefined)
 
+// 필요한 자리 수: 성인 + 소아. 유아는 안고 타서 자리가 없다. 2 이상이면 추천 화면이 "한 사람 기준"이라고 알린다
+check(seatCount(params('KE1505')), 2)
+check(seatCount(params('KE1505', family)), 5)
+check(seatCount(params('KE1505', { passengers: '성인 1명, 소아 1명' })), 2)
+check(seatCount(params('KE1505', { passengers: '성인 1명, 유아 1명' })), 1)
+check(seatCount(new URLSearchParams()), 1)
+
 // 안내 문구: 편명 · 출발 시각 · 편도 · 좌석 · 자리 수(성인 + 소아). 유아는 자리가 없어 따로 적는다.
-// 같은 편명이 하루 두 번 뜰 수 있어(예: KE1013 06:30 · 07:35) 출발 시각까지 적는다
-check(getBookingGuide(params('KE1505', { dep: '08:00' }), '10F'), 'KE1505 08:00 출발 · 편도 · 좌석 10F · 2명')
-check(getBookingGuide(params('KE1505', { dep: '08:00', ...family }), '10F'), 'KE1505 08:00 출발 · 편도 · 좌석 10F · 5명 · 유아 1명')
+// 같은 편명이 하루 두 번 뜰 수 있어(예: KE1013 06:30 · 07:35) 출발 시각까지 적는다.
+// 좌석이 인원보다 적으면(혼자 찾기는 늘 한 자리) 몇 명 자리인지 적는다
+check(getBookingGuide(params('KE1505', { dep: '08:00' }), '10F'), 'KE1505 08:00 출발 · 편도 · 좌석 10F(1명 자리) · 2명')
+check(getBookingGuide(params('KE1505', { dep: '08:00', ...family }), '10F'), 'KE1505 08:00 출발 · 편도 · 좌석 10F(1명 자리) · 5명 · 유아 1명')
+// 혼자이거나 함께 찾기처럼 좌석이 인원만큼 있으면 붙이지 않는다
+check(getBookingGuide(params('KE1505', { passengers: '성인 1명' }), '10F'), 'KE1505 · 편도 · 좌석 10F · 1명')
+check(getBookingGuide(params('KE1505', { passengers: '성인 1명, 유아 1명' }), '10F'), 'KE1505 · 편도 · 좌석 10F · 1명 · 유아 1명')
+check(getBookingGuide(params('KE1505'), '10E, 10F'), 'KE1505 · 편도 · 좌석 10E, 10F · 2명')
 // 항공사 범위를 넘는 인원도 고른 그대로 적는다
-check(getBookingGuide(params('KE1505', { passengers: '성인 12명' }), '10F'), 'KE1505 · 편도 · 좌석 10F · 12명')
-// 출발 시각이 주소에 없으면 편명만
-check(getBookingGuide(params('KE1505'), '10F'), 'KE1505 · 편도 · 좌석 10F · 2명')
+check(getBookingGuide(params('KE1505', { passengers: '성인 12명' }), '10F'), 'KE1505 · 편도 · 좌석 10F(1명 자리) · 12명')
 
 console.log('booking 확인 통과')

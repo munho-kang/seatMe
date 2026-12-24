@@ -165,6 +165,12 @@ export function parsePassengers(text: string | null): Passengers {
   return { adult: count('성인') || 1, child: count('소아'), infant: count('유아') }
 }
 
+// 필요한 자리 수 (성인 + 소아). 유아는 자리가 없어 세지 않는다
+export function seatCount(searchParams: URLSearchParams) {
+  const { adult, child } = parsePassengers(searchParams.get('passengers'))
+  return adult + child
+}
+
 // 예매 버튼이 열 주소. prefilled는 노선 · 날짜가 채워진 화면인지다. 모르는 항공사면 undefined (버튼을 보이지 않는다)
 export function getBookingLink(searchParams: URLSearchParams) {
   const airline = searchParams.get('flight')?.slice(0, 2) ?? ''
@@ -187,11 +193,14 @@ export function getBookingLink(searchParams: URLSearchParams) {
 }
 
 // 항공사 화면에서 직접 고를 내용 한 줄. 같은 편명이 하루 두 번 뜰 수 있어 출발 시각까지 적는다.
-// 자리 수는 성인 + 소아이고, 유아는 자리가 없어 따로 적는다
+// 자리 수는 성인 + 소아이고, 유아는 자리가 없어 따로 적는다.
+// seat은 좌석 하나('28A')이거나 함께 찾기의 묶음('28A, 28B')이다. 인원보다 적으면 몇 명 자리인지 적는다
 export function getBookingGuide(searchParams: URLSearchParams, seat: string) {
-  const { adult, child, infant } = parsePassengers(searchParams.get('passengers'))
+  const { infant } = parsePassengers(searchParams.get('passengers'))
+  const people = seatCount(searchParams)
+  const seats = seat.split(',').length
   const departure = searchParams.get('dep')
   const flight = departure ? `${searchParams.get('flight')} ${departure} 출발` : searchParams.get('flight')
   const infants = infant > 0 ? ` · 유아 ${infant}명` : ''
-  return `${flight} · 편도 · 좌석 ${seat} · ${adult + child}명${infants}`
+  return `${flight} · 편도 · 좌석 ${seat}${seats < people ? `(${seats}명 자리)` : ''} · ${people}명${infants}`
 }
