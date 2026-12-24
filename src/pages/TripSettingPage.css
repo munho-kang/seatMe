@@ -95,6 +95,23 @@
   padding: 23px 15px 0;
 }
 
+/* 카드가 버튼이라 "수정" 버튼은 카드 안에 넣지 못하고 위에 겹쳐 둔다 */
+.trip-option-wrap {
+  position: relative;
+}
+
+.trip-option-edit {
+  position: absolute;
+  top: 50%;
+  right: 3px;
+  min-width: 48px;
+  min-height: 44px;
+  transform: translateY(-50%);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
 .trip-option-title {
   font-size: 12px;
   font-weight: 700;

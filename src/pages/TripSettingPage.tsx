@@ -52,7 +52,8 @@ function TripSettingPage() {
     params.set('profile', profileMode)
     if (profileMode !== 'adjust') params.delete(TRIP_PROFILE_PARAM)
     const analyzingPath = `/recommend/analyzing?${params}`
-    if (profileMode === 'default') {
+    // 이번 여행 취향을 이미 바꾸고 왔으면 다시 묻지 않는다 (고치려면 카드의 "수정")
+    if (profileMode === 'default' || (profileMode === 'adjust' && hasTripProfile)) {
       navigate(analyzingPath)
       return
     }
@@ -60,6 +61,11 @@ function TripSettingPage() {
     // 이번 여행만: Seat Profile 화면(저장 안 함) / 처음부터: 온보딩 질문(저장)
     const back = new URLSearchParams({ back: analyzingPath })
     navigate(profileMode === 'adjust' ? `/my/profile?mode=trip&${back}` : `/onboarding?${back}`)
+  }
+
+  // 이미 바꾼 이번 여행 취향을 다시 고치고 이 화면으로 돌아온다
+  function handleEditTripProfile() {
+    navigate(`/my/profile?${new URLSearchParams({ mode: 'trip', back: `/flight/trip?${searchParams}` })}`)
   }
 
   function handleSelectGroup() {
@@ -130,19 +136,30 @@ function TripSettingPage() {
 
       <div className="trip-options">
         {PROFILE_OPTIONS.map((option) => (
-          <SelectableCard
-            key={option.value}
-            className="trip-option"
-            isSelected={profileMode === option.value}
-            onSelect={() => setProfileMode(option.value)}
-          >
-            <span className="trip-option-title">{option.title}</span>
-            <span className="trip-option-desc">
-              {option.value === 'adjust' && hasTripProfile
-                ? describeSeatProfile(getTripProfile(searchParams))
-                : (option.description ?? (hasSavedSeatProfile() ? describeSeatProfile() : `${PROFILE_UNSET} · 기본값으로 추천해요`))}
-            </span>
-          </SelectableCard>
+          <div key={option.value} className="trip-option-wrap">
+            <SelectableCard
+              className="trip-option"
+              isSelected={profileMode === option.value}
+              onSelect={() => setProfileMode(option.value)}
+            >
+              <span className="trip-option-title">{option.title}</span>
+              <span className="trip-option-desc">
+                {option.value === 'adjust' && hasTripProfile
+                  ? describeSeatProfile(getTripProfile(searchParams))
+                  : (option.description ?? (hasSavedSeatProfile() ? describeSeatProfile() : `${PROFILE_UNSET} · 기본값으로 추천해요`))}
+              </span>
+            </SelectableCard>
+            {option.value === 'adjust' && hasTripProfile && (
+              <button
+                type="button"
+                className="text-link trip-option-edit"
+                aria-label="이번 여행 취향 수정"
+                onClick={handleEditTripProfile}
+              >
+                수정
+              </button>
+            )}
+          </div>
         ))}
       </div>
 
